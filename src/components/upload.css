@@ -23,3 +23,10 @@
 .qw-add-btn:hover { background: var(--hover); }
 .qw-add-btn:focus-visible { outline: none; box-shadow: var(--focus); }
 .qw-add p { margin: 5px 4px 0; font-size: 11px; line-height: 1.35; text-align: center; color: var(--muted); }
+.up-kind { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--text); }
+.up-kind > span { font-weight: 400; color: var(--muted); }
+.up-results { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 120px; overflow: auto; font-size: 12px; }
+.up-results li { display: flex; align-items: baseline; gap: 6px; color: var(--muted); overflow-wrap: anywhere; }
+.up-results li > .icon { color: var(--ok); flex: none; }
+.up-results li strong { color: var(--text); font-weight: 600; }
+.up-results li.bad, .up-results li.bad > .icon { color: var(--err); }

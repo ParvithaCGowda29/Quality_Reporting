@@ -51,7 +51,7 @@ export function modelFromTask(task: Task | null, skillIds: string[]): Model {
   const [status, statusLabel, next]: [StageStatus, string, string] =
     task.phase === 'clarify' ? ['waiting-input', 'Waiting for input', "Answer the assistant's question"]
     : task.phase === 'approval' ? ['waiting-approval', 'Waiting for approval', 'Approve or change the plan in Results & edits']
-    : ['approved', 'Plan approved', 'Nothing has run yet: no document store is connected']
+    : ['approved', 'Plan approved', 'Ran on the backend: see Results & edits']
   const stages: Model['stages'] = {}
   if (id && task.route) stages[id] = { status, label: statusLabel, subs: { [task.route.sub]: status } }
   return { ctx: { type: id ? (id === '8d' ? 'Complaint / 8D' : 'New part') : undefined, part: text.match(PART)?.[0].toUpperCase(), rev: text.match(REV)?.[1], status, statusLabel, next }, stages }

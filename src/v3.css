@@ -20,6 +20,9 @@
 .profile-menu[hidden] { display: none; }
 .profile-who { margin: 0; padding: 8px 10px; display: flex; flex-direction: column; border-bottom: 1px solid var(--border); margin-bottom: 4px; overflow-wrap: anywhere; }
 .profile-item { color: inherit; text-decoration: none; display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 10px; border: 0; border-radius: 6px; background: none; cursor: pointer; text-align: left; font-size: 13px; }
+.profile-qe { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+.profile-qe input { height: 30px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 13px; }
+.profile-qe input:focus-visible { outline: none; box-shadow: var(--focus); }
 .profile-item:hover { background: var(--hover); }
 
 /* ---- shell grid ---- */

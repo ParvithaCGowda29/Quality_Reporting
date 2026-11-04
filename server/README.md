@@ -54,7 +54,6 @@ Acting QE identity goes in the `x-qe-name` header (recorded in approvals and the
 
 ## Known gaps / next steps
 
-- Wire the UI's assistant router and Results pane to `src/api/client.ts` (client is ready).
 - Virus scan is a policy stub (blocks executables); hook ClamAV or a cloud scanner.
 - SharePoint intake watch is not built - upload endpoint is the intake route for now.
 - Alerts endpoint returns pending approvals; email/WhatsApp notification wiring is open.

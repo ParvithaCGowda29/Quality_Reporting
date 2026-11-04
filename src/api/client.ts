@@ -17,7 +17,9 @@ export const api = {
   health: () => call<{ ok: boolean }>('/health'),
   // intake
   createProject: (body: unknown) => call<any>('/projects', { method: 'POST', body: JSON.stringify(body) }),
+  listProjects: () => call<any[]>('/projects'),
   getProject: (id: string) => call<any>(`/projects/${id}`),
+  documents: (projectId: string) => call<any[]>(`/intake/${projectId}/documents`),
   uploadDocument: (projectId: string, file: File, kind: string) => {
     const fd = new FormData()
     fd.append('file', file)
@@ -35,13 +37,17 @@ export const api = {
   iatfCheck: (projectId: string) => call<any[]>(`/pfmea/${projectId}/iatf-check`),
   // control plan
   draftControlPlan: (projectId: string) => call<any>(`/control-plan/${projectId}/draft`, { method: 'POST' }),
+  cpRows: (projectId: string) => call<any[]>(`/control-plan/${projectId}/rows`),
+  patchCpRow: (rowId: string, body: unknown) => call<any>(`/control-plan/rows/${rowId}`, { method: 'PATCH', body: JSON.stringify(body) }),
   consistency: (projectId: string) => call<any[]>(`/control-plan/${projectId}/consistency`),
   // 8d
   open8d: (projectId: string, body: unknown) => call<any>(`/8d/${projectId}`, { method: 'POST', body: JSON.stringify(body) }),
+  list8d: (projectId: string) => call<any[]>(`/8d/${projectId}/list`),
   setRootCause: (eightDId: string, body: unknown) => call<any>(`/8d/${eightDId}/root-cause`, { method: 'POST', body: JSON.stringify(body) }),
   // approval + output
   submitForApproval: (projectId: string, artifactKind: string, assignedTo: string) =>
     call<any>(`/approvals/${projectId}/submit`, { method: 'POST', body: JSON.stringify({ artifactKind, assignedTo }) }),
+  approvalTasks: (projectId: string) => call<any[]>(`/approvals/${projectId}/tasks`),
   decide: (taskId: string, decision: 'approved' | 'returned' | 'rejected', comments?: string) =>
     call<any>(`/approvals/tasks/${taskId}/decide`, { method: 'POST', body: JSON.stringify({ decision, comments }) }),
   exportDoc: (projectId: string, kind: 'pfd' | 'pfmea' | 'control-plan' | '8d') =>

@@ -20,7 +20,8 @@ Top bar (BuLLMaps wordmark: Bu #FF9800, LLMaps #0084C2 light / #4FB2E8 dark, mut
 
 - `src/skills/skills.config.ts` is the ONE source of the 10 × 4 matrix (skill, subskills, steps, plus `icon` and router `keywords`). Changing workflows = editing that file.
 - `src/skills/router.ts` (pure, tested): keyword routing, ONE clarifying question when a request is short (`QUESTION` per skill) or unmatched, plan read-back, hard stop for approval (`yes`/`approve` or the Approve button). `src/skills/task.ts` is the shared store for the task and the rail selection.
-- No model, publishing, ad or analytics service is connected: approval says so and nothing runs.
+- Approving a plan runs the skill's real action against the backend (`src/skills/actions.ts` -> `src/api/client.ts`); the assistant never decides QE approval tasks.
+- Project context (backend project id + part number) lives in `task.ts`; Results & edits shows one panel per skill (`components/SkillPanels.tsx`, AG Grid for PFMEA/CP). Uploads go through Uppy's uploader to `/api/intake`. Backend: `cd server && npm run dev` (8787, proxied at `/api`).
 
 ## Login
 

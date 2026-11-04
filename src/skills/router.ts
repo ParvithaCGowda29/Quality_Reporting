@@ -45,7 +45,7 @@ export const QUESTION: Record<string, string> = {
 }
 export const UNROUTED = 'What would you like done: load data, a PFD, PFMEA, Control Plan, 8D, an approval, or an export?'
 export const NO_MATCH = "I couldn't match that to a skill yet. Pick one on the left, or say it another way."
-export const APPROVED = 'Approved. Nothing has been released: no document store or approval gate is connected yet, so the approved plan waits in Results & edits.'
+export const APPROVED = 'Approved. Running it on the Quality Reporting backend.'
 export const CANCELLED = 'Cancelled. Nothing was released.'
 
 export function readBack(t: Task): string {

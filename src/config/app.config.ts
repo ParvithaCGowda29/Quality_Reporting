@@ -11,5 +11,11 @@ export const appConfig = {
   llmApiKey: import.meta.env?.VITE_LLM_API_KEY ?? '',
   llmModel: import.meta.env?.VITE_LLM_MODEL ?? '',
   // Shown in the assistant when a run needs QE identity (recorded in approvals/audit).
-  qualityEngineer: '',
+  // Editable in the profile menu; kept per browser. Sent as x-qe-name.
+  qualityEngineer: (() => { try { return localStorage.getItem('bullmaps-qe') ?? '' } catch { return '' } })(),
+}
+
+export function setQualityEngineer(name: string) {
+  appConfig.qualityEngineer = name.trim()
+  try { localStorage.setItem('bullmaps-qe', appConfig.qualityEngineer) } catch { /* storage blocked */ }
 }

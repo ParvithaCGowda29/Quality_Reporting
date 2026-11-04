@@ -15,7 +15,7 @@ import Orb from './reactbits/Orb'
 
 /** Empty-state chips: shown until the first message, then gone. */
 export const STARTER_CHIPS = ['Draft the PFD for part 1801EA300070N', 'Draft the PFMEA failure modes and ratings', 'Start an 8D for the INDIC complaint', 'What data is still missing for the PFMEA?']
-const HELPER = 'Nothing publishes or spends without your approval.'
+const HELPER = 'Nothing is drafted or released without your approval.'
 const attachmentReply = (names: string[]) => `I can't open ${names.length === 1 ? names[0] : `${names.length} files`} yet. Tell me what's in it, or what you'd like done with it.`
 
 const dictation = createDictation()
@@ -38,7 +38,7 @@ export function AssistantPane() {
       const last = messages[messages.length - 1]
       const text = (last?.content.map(p => (p.type === 'text' ? p.text : '')).join(' ') ?? '').trim()
       const files = last?.role === 'user' ? last.attachments.map(a => a.name) : []
-      const full = files.length && !text ? attachmentReply(files) : sendToRouter(text)
+      const full = files.length && !text ? attachmentReply(files) : await sendToRouter(text)
       for (let i = 4; ; i += 4) {
         if (abortSignal.aborted) return
         yield { content: [{ type: 'text', text: full.slice(0, i) }] }

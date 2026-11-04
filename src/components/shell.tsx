@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { setUi, useUi } from '../lib/store'
 import { signOut, switchToMasters, useSession } from '../features/login/session'
 import { SKILLS } from '../skills/skills.config.ts'
-import { pickSkill, useTask } from '../skills/task'
+import { pickSkill, refresh, useTask } from '../skills/task'
 import StatusMark, { type StatusMarkStatus } from './reactbits/StatusMark'
 import './reactbits/reactbits.css'
 import './skills.css'
 import { Icon, Tip } from './ui'
 import { BrandLockup } from './BrandLockup'
 import { WorkflowStepper } from './WorkflowStepper'
+import { appConfig, setQualityEngineer } from '../config/app.config'
 
 export function TopBar() {
   const theme = useUi(s => s.theme)
@@ -50,6 +51,8 @@ function ProfileMenu() {
       </button>
       <div id="profile-menu" className="profile-menu" hidden={!open}>
         <p className="profile-who"><span className="muted xs">Signed in as</span><strong>{email ?? '—'}</strong></p>
+        <label className="profile-qe"><span className="muted xs">Quality engineer (recorded on approvals and audit)</span>
+          <input defaultValue={appConfig.qualityEngineer} placeholder="Your name" onChange={e => setQualityEngineer(e.target.value)} onBlur={refresh} /></label>
         <button className="profile-item" onClick={() => { setOpen(false); switchToMasters() }}><Icon name="db" size={14} />Switch to Masters</button>
         <button className="profile-item" onClick={() => { setOpen(false); signOut() }}><Icon name="logout" size={14} />Sign out</button>
       </div>

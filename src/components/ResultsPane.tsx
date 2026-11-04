@@ -10,6 +10,7 @@ import { Icon } from './ui'
 import { useUi } from '../lib/store'
 import { at, type Task } from '../skills/router.ts'
 import { approve, cancel, useTask } from '../skills/task'
+import { SkillPanel } from './SkillPanels'
 
 // Shiny Text parses colour strings (CSS vars do not parse): text token with a soft accent sheen, per theme.
 const SHINE = { light: { color: '#0F1B2D', shine: '#008CA8' }, dark: { color: '#E6EDF7', shine: '#008CA8' } }
@@ -23,7 +24,7 @@ function Waiting({ leaving }: { leaving?: boolean }) {
         <Icon name="tb-file-text" size={30} stroke={1.6} />
       </div>
       <h3 className="rw-title" role="status"><ShinyText className="rb-shiny" text="Waiting for a task" color={s.color} shineColor={s.shine} speed={3.2} delay={1.2} shineWidth={30} /></h3>
-      <p className="rw-sub">Ask in the middle - a skill picks it up from there.<br />Approvals and results open here.</p>
+      <p className="rw-sub">Start a project with its part number on the left, or ask in the middle.<br />Drafts, approvals and exports open here.</p>
     </div>
   )
 }
@@ -32,24 +33,29 @@ export function ResultsPane() {
   const task = useTask(s => s.task)
   // A task is "started" once a skill has a plan for it; a clarifying question alone keeps the waiting state.
   const shown = task && task.phase !== 'clarify' ? task : null
+  const project = useTask(s => s.project)
+  const active = !!(shown || project)
   const [leaving, setLeaving] = useState(false)
-  const had = useRef(!!shown)
-  useEffect(() => { if (!had.current && shown) setLeaving(true); had.current = !!shown }, [shown])
+  const had = useRef(active)
+  useEffect(() => { if (!had.current && active) setLeaving(true); had.current = active }, [active])
   useEffect(() => { if (!leaving) return; const t = setTimeout(() => setLeaving(false), 450); return () => clearTimeout(t) }, [leaving])
-  if (!shown) return <div className="rw-main"><Waiting /></div>
+  if (!active) return <div className="rw-main"><Waiting /></div>
   return (
     <div className="rw-main">
       {leaving && <Waiting leaving />}
-      <TaskView task={shown} enter={leaving} />
+      <div className={`rs${leaving ? ' rw-enter' : ''}`}>
+        {shown && <TaskView task={shown} />}
+        <SkillPanel />
+      </div>
     </div>
   )
 }
 
-function TaskView({ task, enter }: { task: Task; enter: boolean }) {
+function TaskView({ task }: { task: Task }) {
   const { skill, sub, step } = at(task.route!)
   const approved = task.phase === 'approved'
   return (
-    <div className={`rs${enter ? ' rw-enter' : ''}`}>
+    <>
       <section className="rs-card">
         <h3 className="rs-kicker">Request</h3>
         <p className="rs-request">“{task.request}”</p>
@@ -73,16 +79,16 @@ function TaskView({ task, enter }: { task: Task; enter: boolean }) {
       <section className={`rs-card rs-approval${approved ? ' done' : ''}`} aria-live="polite">
         {approved ? <>
           <h3 className="rs-approval-title"><StatusMark className="rb-sm" status="done" size={18} strokeWidth={1.8} color="var(--accent)" doneColor="var(--ok)" />Approved</h3>
-          <p className="rs-note">Not run yet: no publishing, ad or analytics account is connected, so nothing was published or spent.</p>
+          <p className="rs-note">Ran on the Quality Reporting backend: the result is in the assistant thread and below.</p>
         </> : <>
           <h3 className="rs-approval-title"><Icon name="shield" size={16} />Approval needed</h3>
-          <p className="rs-note">Nothing publishes or spends until you approve this plan.</p>
+          <p className="rs-note">Nothing runs until you approve this plan. Released documents still need a QE approval.</p>
           <div className="rs-actions">
             <button className="btn btn-secondary" onClick={cancel}>Cancel</button>
-            <button className="btn btn-primary" onClick={approve}><Icon name="check" size={14} />Approve</button>
+            <button className="btn btn-primary" onClick={() => void approve()}><Icon name="check" size={14} />Approve</button>
           </div>
         </>}
       </section>
-    </div>
+    </>
   )
 }
