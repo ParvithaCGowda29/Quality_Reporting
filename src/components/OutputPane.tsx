@@ -4,13 +4,39 @@
 // Content: skills/output.config.ts. Progress lives in the task store so the rail tracks it too.
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { Icon } from './ui'
-import { getRunCfg, type Block, type RunCard } from '../skills/output.config.ts'
+import { getRunCfg, type Block, type Cell, type RunCard, type RunSkill } from '../skills/output.config.ts'
+import { DownloadButton, KIND_LABEL } from './ReportDownload'
+import type { ArtifactKind } from '../skills/actions'
 import { SKILLS } from '../skills/skills.config.ts'
 import { advanceRun, approveRunSub, holdRun, startRun, useTask } from '../skills/task'
 import './output.css'
 
+// The report each skill produces (the Output step lists all of them).
+const REPORT_OF: Record<string, ArtifactKind> = { pfd: 'pfd', pfmea: 'pfmea', cp: 'control-plan', '8d': '8d' }
+const cellText = (c: Cell) => typeof c === 'string' ? c : c.v
+/** The tables the run shows for a skill, as rows (used only when the backend has nothing generated). */
+const sampleRows = (def: RunSkill) => def.subs.flatMap(sub => sub.cards.flatMap(c => c.blocks.flatMap(b => {
+  if (b.t !== 'table') return []
+  return b.rows.map(r => Object.fromEntries([['section', c.title], ...b.head.map((h, i) => [h, cellText(r[i] ?? '')])]))
+})))
+function Reports({ pid }: { pid?: string }) {
+  const [msg, setMsg] = useState(''), [err, setErr] = useState('')
+  return (
+    <div className="or-reports">
+      {Object.entries(REPORT_OF).map(([id, kind]) => (
+        <div className="or-rep" key={id}><span>{KIND_LABEL[kind]}</span>
+          <DownloadButton pid={pid} kind={kind} sample={() => sampleRows(getRunCfg(id))} onDone={setMsg} onError={setErr} /></div>
+      ))}
+      {msg && <p className="or-rep-ok" role="status">{msg}</p>}
+      {err && <p className="qr-err" role="alert">{err}</p>}
+    </div>
+  )
+}
+
 // Skills a finished run can hand over to with its Next button. Human Approval and beyond stay a manual start.
-const NEXT_CHAIN = ['intake', 'pfd', 'pfmea', 'cp']
+export const NEXT_CHAIN = ['intake', 'pfd', 'pfmea', 'cp']
+/** The skill a finished run hands over to, or undefined at the end of the chain (Human Approval stays manual). */
+export const nextInChain = (id: string | undefined) => { const i = NEXT_CHAIN.indexOf(id ?? ''); return i < 0 ? undefined : NEXT_CHAIN[i + 1] }
 
 const AUTO_MS = 4200 // an automated sub-skill shows its documents, then moves on
 const HOLD_MS = 1600 // a human sub-skill reveals Approve once its documents have settled
@@ -18,13 +44,18 @@ const APPROVED_MS = 900 // the green "Approved" beat before the next sub-skill
 
 export function OutputRun() {
   const run = useTask(s => s.run)!
+  const pid = useTask(s => s.project)?.id
+  const skillId = SKILLS[run.skill]?.id
+  const kind = REPORT_OF[skillId]
+  const [dlMsg, setDlMsg] = useState(''), [dlErr, setDlErr] = useState('')
+  useEffect(() => { setDlMsg(''); setDlErr('') }, [run.skill])
   const def = getRunCfg(SKILLS[run.skill]?.id)
   const [edits, setEdits] = useState<Record<string, string>>({})
   useEffect(() => { setEdits({}) }, [run.skill, run.sub])
   const done = run.phase === 'done'
   const sub = def.subs[Math.min(run.sub, def.subs.length - 1)]
-  const nextId = NEXT_CHAIN[NEXT_CHAIN.indexOf(SKILLS[run.skill]?.id) + 1]
-  const nextIdx = SKILLS.findIndex(k => k.id === nextId)
+  const nextId = nextInChain(SKILLS[run.skill]?.id)
+  const nextIdx = nextId ? SKILLS.findIndex(k => k.id === nextId) : -1
   useEffect(() => {
     let t: number | undefined
     if (run.phase === 'run') t = window.setTimeout(() => (sub.human ? holdRun() : advanceRun()), sub.human ? HOLD_MS : AUTO_MS)
@@ -40,6 +71,10 @@ export function OutputRun() {
             <span className="or-done-ic"><Icon name="check" size={18} stroke={2.2} /></span>
             <p className="or-done-t">{def.name} complete</p>
             <p className="or-done-s">{def.subs.length} of {def.subs.length} sub-skills complete</p>
+            {kind && <DownloadButton pid={pid} kind={kind} sample={() => sampleRows(def)} onDone={setDlMsg} onError={setDlErr} />}
+            {skillId === 'output' && <Reports pid={pid} />}
+            {dlMsg && <p className="or-rep-ok" role="status">{dlMsg}</p>}
+            {dlErr && <p className="qr-err" role="alert">{dlErr}</p>}
             {nextIdx >= 0 && <button type="button" className="or-abtn or-next" onClick={() => startRun(nextIdx)}>Next: {SKILLS[nextIdx].name} →</button>}
           </div>
         ) : (
@@ -49,6 +84,7 @@ export function OutputRun() {
               <span>{sub.status[1]}</span>
             </div>
             {sub.cards.map((c, ci) => <Card key={ci} card={c} path={`c${ci}`} edits={edits} onEdit={edit} />)}
+            {skillId === 'output' && sub.name === 'Document export' && <Reports pid={pid} />}
             {sub.human && run.phase !== 'run' && (
               <div className="or-approve">
                 <button type="button" className={`or-abtn${run.phase === 'approved' ? ' approved' : ''}`} onClick={approveRunSub} disabled={run.phase === 'approved'}>

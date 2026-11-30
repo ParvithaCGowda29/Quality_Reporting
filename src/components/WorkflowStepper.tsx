@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom'
 import { SKILLS } from '../skills/skills.config.ts'
 import { RUNS } from '../skills/output.config.ts'
 import { BRANCH, FLOW, MAIN_PATH, STATUS_LABEL, idleLine, modelFromTask, subSummary, type Model, type StageMeta, type StageStatus, type StageView } from '../skills/stages.ts'
+import { nextInChain } from './OutputPane'
 import { PREVIEW } from '../skills/stages.preview.ts'
 import { selectSkill, selectSub, setProject, startRun, useTask } from '../skills/task'
 import { api } from '../api/client'
@@ -126,6 +127,9 @@ export function WorkflowStepper() {
         subs: subsMap,
       }
     }
+    // The run just finished and the next skill starts only on the user's Next click: show that gate on the next skill.
+    if (run?.phase === 'done' && nextInChain(IDS[run.skill]) === m.id && (!v || v.status === 'not-started'))
+      v = { ...v, status: 'waiting-approval', label: 'Waiting for your approval' } as typeof v
     const status = v?.status ?? 'not-started'
     const isSel = selectedId === m.id
     const locked = !unlocked(m)

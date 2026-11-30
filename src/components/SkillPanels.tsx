@@ -11,6 +11,7 @@ import { SKILLS } from '../skills/skills.config.ts'
 import { refresh, setPfmeaNotes, useTask } from '../skills/task'
 import { Icon } from './ui'
 import { Waiting } from './ResultsPane'
+import { DownloadButton, draftRows } from './ReportDownload'
 
 ModuleRegistry.registerModules([AllCommunityModule])
 
@@ -82,40 +83,6 @@ function IntakePanel({ pid }: { pid: string }) {
     </Card>
     <Waiting />
   </>
-}
-
-/** One report = one file. Approved drafts download the real backend export (xlsx / docx, release-stamped); an unapproved
- * draft downloads the rows the UI is showing as a CSV marked DRAFT, so the QE approval gate is never bypassed for the released file. */
-const KIND_LABEL: Record<ArtifactKind, string> = { pfd: 'PFD', pfmea: 'PFMEA', 'control-plan': 'Control Plan', '8d': '8D report' }
-const draftRows = (pid: string, kind: ArtifactKind): Promise<any[]> =>
-  kind === 'pfd' ? api.operations(pid) : kind === 'pfmea' ? api.pfmeaRows(pid) : kind === 'control-plan' ? api.cpRows(pid) : api.list8d(pid)
-const csvCell = (v: unknown) => { const t = v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t }
-function downloadCsv(name: string, rows: any[]) {
-  const cols = [...new Set(rows.flatMap(r => Object.keys(r)))].filter(k => k !== 'id' && k !== 'projectId')
-  const body = [cols.join(','), ...rows.map(r => cols.map(c => csvCell(r[c])).join(','))].join('\n')
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob(['\ufeff' + body], { type: 'text/csv;charset=utf-8' })); a.download = name; a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
-}
-async function downloadReport(pid: string, kind: ArtifactKind): Promise<string> {
-  try {
-    const r = await api.exportDoc(pid, kind)
-    download(r.download)
-    return `${KIND_LABEL[kind]} rev ${r.revision.revNo} (approved) downloaded.`
-  } catch (e: any) {
-    if (!/approv/i.test(e.message)) throw e
-    const rows = await draftRows(pid, kind)
-    if (!rows.length) throw new Error(`No ${KIND_LABEL[kind]} generated yet.`)
-    downloadCsv(`${kind}_DRAFT_not-approved.csv`, rows)
-    return `${KIND_LABEL[kind]} DRAFT downloaded (CSV, not QE-approved). Approve it in Human Approval for the released file.`
-  }
-}
-function DownloadButton({ pid, kind, onDone, onError }: { pid: string; kind: ArtifactKind; onDone?: (m: string) => void; onError?: (m: string) => void }) {
-  const [busy, setBusy] = useState(false)
-  return <button className="btn btn-secondary sm" disabled={busy} aria-label={`Download ${KIND_LABEL[kind]}`} onClick={async () => {
-    setBusy(true); onError?.('')
-    try { onDone?.(await downloadReport(pid, kind)) } catch (e: any) { onError?.(e.message) } finally { setBusy(false) }
-  }}><Icon name="download" size={13} />Download</button>
 }
 
 const OP_CLASSES = ['process', 'transit', 'inspection', 'delay', 'storage']
