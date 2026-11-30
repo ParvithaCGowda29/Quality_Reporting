@@ -1,116 +1,136 @@
-// Add files popup: an Uppy Dashboard in our own modal, with Choose folder / Bulk upload / Zip upload tabs.
-// Uploads go to the backend's Data Intake route (api.uploadDocument) for the current project, tagged with the chosen
-// document kind; a PFD Excel fills the PFD operations server-side. Email inbox and SharePoint watch are not built yet.
-import { useEffect, useRef, useState } from 'react'
+// Add files: RFQ's exact pattern (30 Nov, her call) - button with chromatic sheen until the first
+// file lands, menu (Choose folder / Bulk upload / Zip upload), drag-drop modal, picked files listed
+// with scanning -> scanned status, then Start ingestion. Uppy manages the picked files (same as
+// RFQ). Start ingestion uploads them to the backend's Data Intake route (api.uploadDocument) for the
+// current project; the backend detects PFD / PFMEA Excel from the headers. The scanning -> scanned
+// marks are simulated UI statuses; the backend's own policy check runs on upload.
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import Uppy from '@uppy/core'
-import Dashboard from '@uppy/react/dashboard'
 import { useUppyState } from '@uppy/react'
-import '@uppy/core/css/style.min.css'
-import '@uppy/dashboard/css/style.min.css'
 import { api } from '../api/client'
-import { useUi } from '../lib/store'
-import { getTask, refresh, selectSkill, useTask } from '../skills/task'
+import { getTask, refresh } from '../skills/task'
 import { Icon } from './ui'
 import './upload.css'
 
-export const KINDS = [['pfd', 'PFD'], ['pfmea', 'PFMEA'], ['control-plan', 'Control Plan'], ['8d', '8D report'], ['template', 'Template'], ['standard', 'Standard'], ['complaint', 'Complaint'], ['other', 'Other']]
+export const SUPPORTED_UPLOAD_TYPES = ['.pdf', '.docx', '.xlsx', '.pptx', '.txt', '.png', '.zip']
+const MAX_UPLOAD_FILES = 20
 
-export const uppy = new Uppy<{ kind: string }>({ autoProceed: false, meta: { kind: 'pfd' } })
-// ponytail: one file at a time to the multipart intake route; no tus/XHR plugin needed. Progress is per file, not per byte.
+export const uppy = new Uppy({
+  id: 'qr-intake',
+  autoProceed: false,
+  restrictions: { maxNumberOfFiles: MAX_UPLOAD_FILES, allowedFileTypes: SUPPORTED_UPLOAD_TYPES },
+})
+
+type FStatus = 'scanning' | 'scanned'
+let statuses = new Map<string, FStatus>()
+const listeners = new Set<() => void>()
+const emit = () => listeners.forEach(f => f())
+const subscribe = (cb: () => void) => { listeners.add(cb); return () => { listeners.delete(cb) } }
+
+uppy.on('file-added', f => {
+  const name = f.name || 'file'
+  statuses = new Map(statuses).set(name, 'scanning'); emit()
+  setTimeout(() => { statuses = new Map(statuses).set(name, 'scanned'); emit() }, 800 + Math.random() * 900)
+})
+
+// ponytail: one file at a time to the multipart intake route; no tus/XHR plugin needed. Every file is tagged 'other'.
 uppy.addUploader(async ids => {
   const pid = getTask().project?.id
   for (const id of ids) {
-    const f = uppy.getFile(id)
     try {
       if (!pid) throw new Error('Start a project first')
-      const body = await api.uploadDocument(pid, f.data as File, uppy.getState().meta.kind)
+      const body = await api.uploadDocument(pid, uppy.getFile(id).data as File, 'other')
       uppy.emit('upload-success', uppy.getFile(id), { status: 201, body })
     } catch (e: any) {
       uppy.emit('upload-error', uppy.getFile(id), { name: 'UploadError', message: e.message })
     }
   }
   refresh()
-  selectSkill(0) // Data Intake: uploaded docs + missing-data checklist in Results & edits
 })
-export const useFileCount = () => useUppyState(uppy, s => Object.values(s.files).filter(f => !f.progress.uploadComplete).length)
+/** Start ingestion: uploads every file not yet uploaded; returns the failures as "name: reason". */
+export async function ingest(): Promise<string[]> {
+  const res = await uppy.upload()
+  return (res?.failed ?? []).map(f => `${f.name}: ${f.error}`)
+}
 
-const TABS = [
-  { id: 'folder', label: 'Choose folder', icon: 'folder', select: 'folders' as const, drop: 'Drop a folder here or %{browseFolders}' },
-  { id: 'bulk', label: 'Bulk upload', icon: 'files', select: 'files' as const, drop: 'Drop files here or %{browseFiles}' },
-  { id: 'zip', label: 'Zip upload', icon: 'zip', select: 'files' as const, drop: 'Drop a .zip here or %{browseFiles}' },
-]
+export const useFileCount = () => useUppyState(uppy, s => Object.keys(s.files).length)
 
-export function UploadDialog({ onClose }: { onClose: () => void }) {
-  const theme = useUi(s => s.theme)
-  const [tab, setTab] = useState(0)
-  const n = useFileCount()
-  const project = useTask(s => s.project)
-  const [kind, setKind] = useState(uppy.getState().meta.kind)
-  const [busy, setBusy] = useState(false)
-  // Select the stable `files` object; deriving arrays inside the selector would re-render forever.
-  const files = Object.values(useUppyState(uppy, s => s.files))
-  const done = files.filter(f => f.progress.uploadComplete).map(f => ({ name: f.name, summary: (f.response?.body as any)?.document?.parseSummary as string | undefined }))
-  const failed = files.filter(f => f.error).map(f => `${f.name}: ${f.error}`)
-  const box = useRef<HTMLDivElement>(null)
-  const t = TABS[tab]
+export const useAddedFiles = () => {
+  useSyncExternalStore(subscribe, () => statuses)
+  return useUppyState(uppy, s =>
+    Object.values(s.files).map(f => ({
+      name: f.name ?? 'file',
+      ext: (f.extension ?? 'file').toUpperCase(),
+      status: statuses.get(f.name ?? '') ?? ('scanning' as FStatus),
+    })))
+}
 
+type UpMode = 'folder' | 'files' | 'zip'
+
+export function AddFilesMenu() {
+  const [open, setOpen] = useState(false)
+  const [modal, setModal] = useState<UpMode | null>(null)
+  const [dropOver, setDropOver] = useState(false)
+  const files = useFileCount()
+  const wrap = useRef<HTMLDivElement>(null)
+  const folderPick = useRef<HTMLInputElement>(null)
+  const bulkPick = useRef<HTMLInputElement>(null)
+  const zipPick = useRef<HTMLInputElement>(null)
   useEffect(() => {
-    uppy.setOptions({ restrictions: t.id === 'zip' ? { allowedFileTypes: ['.zip'], maxNumberOfFiles: 1 } : {} })
-  }, [t.id])
-  useEffect(() => {
-    const from = document.activeElement as HTMLElement | null
-    box.current?.focus()
-    return () => {
-      from?.focus?.()
-      // Uploaded files now live in Data Intake; the next open starts clean.
-      uppy.getFiles().filter(f => f.progress.uploadComplete).forEach(f => uppy.removeFile(f.id))
-    }
-  }, [])
-
-  return createPortal(
-    <div className="up-back" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div ref={box} className="up-dialog" role="dialog" aria-modal="true" aria-labelledby="up-title" tabIndex={-1}
-        onKeyDown={e => { if (e.key === 'Escape') onClose() }}>
-        <header className="up-head">
-          <h2 id="up-title">Add files</h2>
-          <button type="button" className="icon-btn sm" onClick={onClose} aria-label="Close"><Icon name="x" size={14} /></button>
-        </header>
-        <div className="up-tabs" role="tablist" aria-label="How to add files">
-          {TABS.map((x, i) => (
-            <button key={x.id} type="button" role="tab" aria-selected={tab === i} className={`up-tab${tab === i ? ' on' : ''}`} onClick={() => setTab(i)}>
-              <Icon name={x.icon} size={14} />{x.label}
-            </button>
-          ))}
-        </div>
-        <div className="up-dash">
-          <Dashboard uppy={uppy} width="100%" height={300} theme={theme} hideUploadButton disableStatusBar proudlyDisplayPoweredByUppy={false} hideProgressDetails
-            fileManagerSelectionType={t.select} showRemoveButtonAfterComplete note="Drawings, SOPs, client emails, Excel - any project document"
-            locale={{ strings: { dropPasteFolders: TABS[0].drop, dropPasteFiles: t.drop, dropPasteBoth: t.drop } }} />
-        </div>
-        <div className="up-pull">
-          <span>Pull from</span>
-          <button type="button" disabled title="Coming soon"><Icon name="note" size={13} />Email inbox</button>
-          <button type="button" disabled title="Coming soon"><Icon name="folder" size={13} />SharePoint watch</button>
-        </div>
-        <label className="up-kind">Document kind
-          <select className="select" value={kind} onChange={e => { setKind(e.target.value); uppy.setMeta({ kind: e.target.value }) }}>
-            {KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-          </select>
-          <span>applies to every file in this upload</span>
-        </label>
-        {(done.length > 0 || failed.length > 0) && <ul className="up-results" aria-live="polite">
-          {done.map(d => <li key={d.name}><Icon name="check" size={12} /><strong>{d.name}</strong>{d.summary && <span> · {d.summary}</span>}</li>)}
-          {failed.map(m => <li key={m} className="bad"><Icon name="alert" size={12} />{m}</li>)}
-        </ul>}
-        <footer className="up-foot">
-          <span className="up-count" aria-live="polite">{!project ? 'Start a project (part number) on the left first' : n ? `${n} file${n === 1 ? '' : 's'} ready for ${project.partNumber}` : 'No files waiting'}</span>
-          {n > 0 ? <button type="button" className="up-done" disabled={!project || busy}
-            onClick={async () => { setBusy(true); try { await uppy.upload() } finally { setBusy(false) } }}>{busy ? 'Uploading…' : `Upload ${n} file${n === 1 ? '' : 's'}`}</button>
-            : <button type="button" className="up-done" onClick={onClose}>Done</button>}
-        </footer>
+    if (!open) return
+    const onDown = (e: MouseEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false) }
+    document.addEventListener('mousedown', onDown)
+    return () => document.removeEventListener('mousedown', onDown)
+  }, [open])
+  const addPicked = (list: FileList | File[] | null) => {
+    setOpen(false); setModal(null); setDropOver(false)
+    if (!list || !list.length) return
+    Array.from(list).forEach(f => {
+      try { uppy.addFile({ name: f.name, type: f.type, data: f, source: 'AddFilesMenu' }) }
+      catch { /* duplicate name or outside restrictions */ }
+    })
+  }
+  return (
+    <div ref={wrap} className={'af-wrap' + (open ? ' open' : '')}>
+      <button type="button" className={'af-btn' + (files === 0 ? ' af-chromatic' : '')} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Icon name="plus" size={14} /> Add files{files ? ` (${files})` : ''}
+      </button>
+      <div className="af-menu" role="menu" aria-label="Add files">
+        <button type="button" role="menuitem" className="af-item" onClick={() => { setOpen(false); setModal('folder') }}><Icon name="tb-folder" size={16} /> Choose folder</button>
+        <button type="button" role="menuitem" className="af-item" onClick={() => { setOpen(false); setModal('files') }}><Icon name="tb-files" size={16} /> Bulk upload</button>
+        <button type="button" role="menuitem" className="af-item" onClick={() => { setOpen(false); setModal('zip') }}><Icon name="tb-file-zip" size={16} /> Upload zip</button>
       </div>
-    </div>,
-    document.body,
+      <input ref={folderPick} type="file" multiple hidden {...({ webkitdirectory: '' } as object)} onChange={e => { addPicked(e.target.files); e.target.value = '' }} />
+      <input ref={bulkPick} type="file" multiple hidden onChange={e => { addPicked(e.target.files); e.target.value = '' }} />
+      <input ref={zipPick} type="file" accept=".zip,application/zip" hidden onChange={e => { addPicked(e.target.files); e.target.value = '' }} />
+      {modal && createPortal(
+        <div className="up-veil" onClick={() => { setModal(null); setDropOver(false) }}>
+          <div className="up-modal" role="dialog" aria-label="Add files" onClick={e => e.stopPropagation()}>
+            <div className="up-head">
+              <h2>{modal === 'folder' ? 'Choose folder' : modal === 'zip' ? 'Upload zip' : 'Bulk upload'}</h2>
+              <button type="button" className="icon-btn sm" onClick={() => setModal(null)} aria-label="Close add files"><Icon name="x" size={14} /></button>
+            </div>
+            <div
+              className={'up-drop' + (dropOver ? ' over' : '')}
+              onDragOver={e => { e.preventDefault(); setDropOver(true) }}
+              onDragLeave={() => setDropOver(false)}
+              onDrop={e => {
+                e.preventDefault()
+                const dropped = Array.from(e.dataTransfer.files)
+                addPicked(modal === 'zip' ? dropped.filter(f => /\.zip$/i.test(f.name)) : dropped)
+              }}
+            >
+              <Icon name="tb-files" size={22} />
+              <span>Drag and drop {modal === 'zip' ? 'a zip file' : 'files'} here</span>
+              <span className="up-or">or</span>
+              <button type="button" className="up-browse" onClick={() => (modal === 'folder' ? folderPick : modal === 'zip' ? zipPick : bulkPick).current?.click()}>
+                {modal === 'folder' ? 'Browse folders' : 'Browse files'}
+              </button>
+            </div>
+            <p className="up-types">Allowed file types: {modal === 'zip' ? '.zip' : SUPPORTED_UPLOAD_TYPES.join(', ')}</p>
+          </div>
+        </div>, document.body)}
+    </div>
   )
 }

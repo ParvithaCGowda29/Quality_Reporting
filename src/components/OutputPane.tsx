@@ -4,7 +4,7 @@
 // Content: skills/output.config.ts. Progress lives in the task store so the rail tracks it too.
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { Icon } from './ui'
-import { RUNS, type Block, type RunCard } from '../skills/output.config.ts'
+import { getRunCfg, type Block, type RunCard } from '../skills/output.config.ts'
 import { SKILLS } from '../skills/skills.config.ts'
 import { advanceRun, approveRunSub, holdRun, useTask } from '../skills/task'
 import './output.css'
@@ -15,7 +15,7 @@ const APPROVED_MS = 900 // the green "Approved" beat before the next sub-skill
 
 export function OutputRun() {
   const run = useTask(s => s.run)!
-  const def = RUNS[SKILLS[run.skill]?.id]
+  const def = getRunCfg(SKILLS[run.skill]?.id)
   const [edits, setEdits] = useState<Record<string, string>>({})
   useEffect(() => { setEdits({}) }, [run.skill, run.sub])
   const done = run.phase === 'done'

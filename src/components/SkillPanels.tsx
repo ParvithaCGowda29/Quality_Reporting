@@ -10,7 +10,6 @@ import { ARTIFACTS, download, type ArtifactKind } from '../skills/actions'
 import { SKILLS } from '../skills/skills.config.ts'
 import { refresh, setPfmeaNotes, useTask } from '../skills/task'
 import { Icon } from './ui'
-import { UploadDialog } from './UploadDialog'
 
 ModuleRegistry.registerModules([AllCommunityModule])
 
@@ -73,14 +72,13 @@ export function SkillPanel() {
 function IntakePanel({ pid }: { pid: string }) {
   const docs = useLoad(api.documents, pid)
   const cl = useLoad(api.checklist, pid)
-  const [adding, setAdding] = useState(false)
   return <>
-    <Card title="Uploaded documents" right={<button className="btn btn-secondary sm" onClick={() => setAdding(true)}><Icon name="upload" size={13} />Add files</button>}>
+    <Card title="Uploaded documents">
       <Err msg={docs.error} />
       {docs.data?.length ? (
         <table className="table"><thead><tr><th>File</th><th>Kind</th><th>Parsed</th></tr></thead>
           <tbody>{docs.data.map(d => <tr key={d.id}><td>{d.filename}</td><td>{d.kind}</td><td>{d.parseSummary ?? d.parseStatus}</td></tr>)}</tbody></table>
-      ) : <Empty>No documents yet. Add files and pick the document kind; a PFD Excel fills the PFD operations.</Empty>}
+      ) : <Empty>No documents yet. Use + Add files on the left, then Start ingestion; a PFD Excel fills the PFD operations.</Empty>}
     </Card>
     <Card title="Missing-data check">
       <Err msg={cl.error} />
@@ -90,7 +88,6 @@ function IntakePanel({ pid }: { pid: string }) {
           <li key={i.key} className={i.satisfied ? 'ok' : 'miss'}><Icon name={i.satisfied ? 'check' : 'minus'} size={12} />{i.label}</li>)}</ul>
       </>}
     </Card>
-    {adding && <UploadDialog onClose={() => setAdding(false)} />}
   </>
 }
 

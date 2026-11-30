@@ -3,6 +3,7 @@
 // the marked cell; `human` sub-skills stop on Approve, automated ones move on by themselves. The rail reads
 // the same flags for its tracker icons (bull = automated, person = human in the loop).
 // Content is the approved wireframe set (28 Nov 2026): part ABC-MOCK-001 throughout.
+import { uppy } from '../components/UploadDialog'
 
 export type Pill = 'ok' | 'warn' | 'err'
 export type Cell = string | { v: string; on?: boolean; pill?: Pill }
@@ -14,6 +15,23 @@ export interface RunCard { title: string; icon: string; edit?: boolean; blocks: 
 export interface RunSub { name: string; human: boolean; status: ['ok' | 'warn', string]; cards: RunCard[] }
 export interface RunSkill { name: string; hook: string; subs: RunSub[] }
 
+// The intake run's first sub-skill reflects what she actually added (30 Nov, her call): nothing
+// shows as uploaded before she adds files, and Start ingestion runs on her real picks.
+export function getRunCfg(id: string): RunSkill {
+  const cfg = RUNS[id]
+  if (id !== 'intake' || !cfg) return cfg
+  const files = uppy.getFiles()
+  const rows: Cell[][] = files.map(f => [
+    { v: f.name ?? 'file', on: true },
+    (f.extension ?? 'file').toUpperCase(),
+    { v: 'Indexed', pill: 'ok' },
+  ])
+  const status: RunSkill['subs'][number]['status'] = files.length
+    ? ['ok', `Received ${files.length} file${files.length === 1 ? '' : 's'}, scanned clean and indexed for search`]
+    : ['ok', 'No files uploaded yet']
+  return { ...cfg, subs: cfg.subs.map((s, i) => i === 0 ? { ...s, status, cards: s.cards.map(c => ({ ...c, blocks: c.blocks.map(b => b.t === 'table' ? { ...b, head: ['File', 'Type', 'Status'], rows } : b) })) } : s) }
+}
+
 export const RUNS: Record<string, RunSkill> = {
   intake: {
     name: 'Data Intake',
@@ -21,13 +39,7 @@ export const RUNS: Record<string, RunSkill> = {
     subs: [
       { name: 'Document Ingestion', human: true, status: ['ok', 'Received 5 files, scanned clean and indexed for search'], cards: [
         { title: 'Uploaded files', icon: 'tb-files', edit: true, blocks: [
-          { t: 'table', head: ['Document', 'File', 'Status'], rows: [
-            ['Part drawing', { v: 'ABC-MOCK-001_Drawing.pdf', on: true }, { v: 'Indexed', pill: 'ok' }],
-            ['BOM', 'ABC-MOCK-001_BOM.xlsx', { v: 'Indexed', pill: 'ok' }],
-            ['Routing sheet', 'ABC-MOCK-001_Routing.xlsx', { v: 'Indexed', pill: 'ok' }],
-            ['Customer requirements', 'ABC-MOCK-001_CustReq.pdf', { v: 'Indexed', pill: 'ok' }],
-            ['PFD template', 'ABC_PFD_Template.xlsx', { v: 'Indexed', pill: 'ok' }],
-          ] },
+          { t: 'table', head: ['Document', 'File', 'Status'], rows: [] },
         ] },
       ] },
       { name: 'Process Data Capture', human: false, status: ['ok', 'Captured 20 operations with machines and tools from the routing sheet'], cards: [

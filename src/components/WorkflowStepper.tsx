@@ -12,7 +12,7 @@ import { api } from '../api/client'
 import { useLoad } from './SkillPanels'
 import bullHead from '../assets/bull-head.png'
 import { Icon } from './ui'
-import { UploadDialog, useFileCount } from './UploadDialog'
+import { AddFilesMenu, useFileCount } from './UploadDialog'
 import './stepper.css'
 
 const ICON: Record<StageStatus, string> = {
@@ -87,7 +87,6 @@ export function WorkflowStepper() {
   // With a project, Approval and Output open; the release gate itself is enforced by the backend (export refuses unapproved drafts).
   const unlocked = (m: StageMeta) => !m.locked || !!project
   const selectedId = preview && model.selected ? model.selected : SKILLS[skill]?.id
-  const [adding, setAdding] = useState(false)
   const files = useFileCount()
   // The single open card (1-6). The 8D card has its own independent state.
   const [expanded, setExpanded] = useState<string | null>(openable(selectedId) ? selectedId : 'intake')
@@ -195,10 +194,9 @@ export function WorkflowStepper() {
     <div className="qw" onKeyDown={onKey}>
       <ProjectPicker />
       <div className="qw-add">
-        <button type="button" className="qw-add-btn" disabled={!project} title={project ? undefined : 'Start a project first'} onClick={() => setAdding(true)}>+ Add files{files ? ` (${files})` : ''}</button>
+        <AddFilesMenu />
         <p>PDF, DOCX, XLSX, PPTX, TXT, PNG and ZIP archives</p>
       </div>
-      {adding && <UploadDialog onClose={() => setAdding(false)} />}
       <div className="qw-scroll">
         <ol className="qw-list qw-rail" aria-label="Skills">{MAIN_PATH.map((m, n) => card(m, n + 1))}</ol>
         <div className="qw-branch-head"><span>When a quality issue occurs</span></div>
