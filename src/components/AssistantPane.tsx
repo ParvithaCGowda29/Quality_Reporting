@@ -11,7 +11,7 @@ import { createDictation, fmtClock, stopDictation, useDictate } from './dictatio
 import { setUi, useUi } from '../lib/store'
 import { sendToRouter, useTask } from '../skills/task'
 import { Icon, Tip, fmtBytes } from './ui'
-import bullHead from '../assets/bull-head-blue.png'
+import bullHead from '../assets/bull-head.png'
 import { PaneGrip } from './PaneGrip'
 import { paneHeaderProps } from '../lib/paneSwap'
 
