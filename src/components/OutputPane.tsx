@@ -6,8 +6,11 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import { Icon } from './ui'
 import { getRunCfg, type Block, type RunCard } from '../skills/output.config.ts'
 import { SKILLS } from '../skills/skills.config.ts'
-import { advanceRun, approveRunSub, holdRun, useTask } from '../skills/task'
+import { advanceRun, approveRunSub, holdRun, startRun, useTask } from '../skills/task'
 import './output.css'
+
+// Skills a finished run can hand over to with its Next button. Human Approval and beyond stay a manual start.
+const NEXT_CHAIN = ['intake', 'pfd', 'pfmea', 'cp']
 
 const AUTO_MS = 4200 // an automated sub-skill shows its documents, then moves on
 const HOLD_MS = 1600 // a human sub-skill reveals Approve once its documents have settled
@@ -20,6 +23,8 @@ export function OutputRun() {
   useEffect(() => { setEdits({}) }, [run.skill, run.sub])
   const done = run.phase === 'done'
   const sub = def.subs[Math.min(run.sub, def.subs.length - 1)]
+  const nextId = NEXT_CHAIN[NEXT_CHAIN.indexOf(SKILLS[run.skill]?.id) + 1]
+  const nextIdx = SKILLS.findIndex(k => k.id === nextId)
   useEffect(() => {
     let t: number | undefined
     if (run.phase === 'run') t = window.setTimeout(() => (sub.human ? holdRun() : advanceRun()), sub.human ? HOLD_MS : AUTO_MS)
@@ -35,6 +40,7 @@ export function OutputRun() {
             <span className="or-done-ic"><Icon name="check" size={18} stroke={2.2} /></span>
             <p className="or-done-t">{def.name} complete</p>
             <p className="or-done-s">{def.subs.length} of {def.subs.length} sub-skills complete</p>
+            {nextIdx >= 0 && <button type="button" className="or-abtn or-next" onClick={() => startRun(nextIdx)}>Next: {SKILLS[nextIdx].name} →</button>}
           </div>
         ) : (
           <div className="or-anim" key={`${run.skill}-${run.sub}`}>

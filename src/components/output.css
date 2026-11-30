@@ -63,3 +63,5 @@
   .or-abtn { animation: none; }
   .or-table td.on [data-ed]::after { animation: none; }
 }
+
+.or-next { margin-top: 14px; }
