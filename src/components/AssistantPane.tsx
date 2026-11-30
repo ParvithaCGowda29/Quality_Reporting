@@ -11,12 +11,12 @@ import { createDictation, fmtClock, stopDictation, useDictate } from './dictatio
 import { setUi, useUi } from '../lib/store'
 import { sendToRouter, useTask } from '../skills/task'
 import { Icon, Tip, fmtBytes } from './ui'
-import bullHead from '../assets/bull-head.png'
+import bullHead from '../assets/bull-head-blue.png'
 import { PaneGrip } from './PaneGrip'
 import { paneHeaderProps } from '../lib/paneSwap'
 
 /** Empty-state chips: shown until the first message, then gone. */
-export const STARTER_CHIPS = ['Draft the PFD for part 1801EA300070N', 'Draft the PFMEA failure modes and ratings', 'Start an 8D for the INDIC complaint', 'What data is still missing for the PFMEA?']
+export const STARTER_CHIPS = ['Pending Approvals', 'Draft PFD', 'Draft PFMEA', 'Control Plan', 'Start 8D', 'Missing Data', 'AIAG-VDA Check', 'IATF 16949', 'Audit Trail']
 const HELPER = 'Nothing publishes or spends without your approval.'
 const attachmentReply = (names: string[]) => `I can't open ${names.length === 1 ? names[0] : `${names.length} files`} yet. Tell me what's in it, or what you'd like done with it.`
 
@@ -107,11 +107,11 @@ function ThreadBody() {
       <ComposerPrimitive.AttachmentDropzone className="as-dropzone">
         {empty ? <div className="as-empty">
           <span className="as-bull"><img src={bullHead} alt="" /></span>
-          <h3 className="as-hello">How can <span className="as-blue">BuLLM</span> <span className="as-orange">help you today?</span></h3>
+          <h3 className="as-hello">How can BuLLM help you today?</h3>
           <p className="as-sub">Tell me what you need - type it or send a voice note.</p>
           <Composer chips={STARTER_CHIPS} />
         </div> : <>
-          {leaving && <div className="as-empty as-empty-ghost" aria-hidden><span className="as-bull"><img src={bullHead} alt="" /></span><h3 className="as-hello">How can <span className="as-blue">BuLLM</span> <span className="as-orange">help you today?</span></h3></div>}
+          {leaving && <div className="as-empty as-empty-ghost" aria-hidden><span className="as-bull"><img src={bullHead} alt="" /></span><h3 className="as-hello">How can BuLLM help you today?</h3></div>}
           <ThreadPrimitive.Viewport className={`as-viewport${leaving ? ' as-fade-in' : ''}`}>
             <ThreadPrimitive.Messages components={{ UserMessage, AssistantMessage, EditComposer }} />
           </ThreadPrimitive.Viewport>

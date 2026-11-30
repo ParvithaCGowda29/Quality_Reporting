@@ -162,4 +162,214 @@ export const RUNS: Record<string, RunSkill> = {
       ] },
     ],
   },
+  cp: {
+    name: 'Control Plan Generation',
+    hook: 'Control Plan draft ready - consistent both ways, approval comes next',
+    subs: [
+      { name: 'PFMEA to Control Plan mapping', human: false, status: ['ok', 'Read the approved PFMEA and matched each failure mode to a Control Plan row'], cards: [
+        { title: 'PFMEA to Control Plan', icon: 'tb-git-branch', blocks: [
+          { t: 'chain', items: ['34 failure modes', 'Mapped', '34 CP rows'] },
+        ] },
+        { title: 'Mapping (top rows)', icon: 'tb-table', edit: true, blocks: [
+          { t: 'table', head: ['PFMEA row', 'Control Plan row', 'Special'], rows: [
+            ['FM-08 Under-crimp', 'CP-08 Crimp height', 'Yes'],
+            ['FM-12 Wrong terminal', { v: 'CP-12 Terminal check', on: true }, ''],
+            ['FM-21 Pull test skipped', 'CP-21 Pull force', 'Yes'],
+          ] },
+        ], foot: 'Mapped 34 of 34 - 0 unmapped' },
+      ] },
+      { name: 'Characteristics and methods', human: false, status: ['ok', 'Filled characteristics, specification, method, sample size and frequency'], cards: [
+        { title: 'Control Plan draft - top rows', icon: 'tb-table', edit: true, blocks: [
+          { t: 'table', head: ['Characteristic', 'Spec', 'Method', 'Freq'], rows: [
+            ['Crimp height', { v: '0.9 +/- 0.05', on: true }, 'Micrometer', '1/25'],
+            ['Overall length', '1200 +/- 10', 'Steel rule', '1/50'],
+            ['Pull force', 'min 150 N', 'Pull tester', '1/lot'],
+            ['Continuity', 'Pass', 'Tester', '100%'],
+          ] },
+        ], foot: 'Showing 4 of 34 rows - all complete - 6 special characteristics' },
+      ] },
+      { name: 'Reaction plans', human: false, status: ['ok', 'Wrote the reaction when a check fails and set the owner for each one'], cards: [
+        { title: 'Reaction plans', icon: 'tb-shield-check', edit: true, blocks: [
+          { t: 'table', head: ['Characteristic', 'If it fails', 'Owner'], rows: [
+            ['Crimp height', { v: 'Stop, contain, call supervisor', on: true }, 'Operator'],
+            ['Pull force', 'Quarantine lot, re-test', 'Inspector'],
+            ['Continuity', 'Scrap part, log', 'Operator'],
+            ['Label', 'Re-label, check lot', 'Operator'],
+          ] },
+        ], foot: 'Reaction plans drafted 34 of 34 - contain, stop, escalate' },
+      ] },
+      { name: 'Consistency check', human: false, status: ['ok', 'Two-way consistency check passed'], cards: [
+        { title: 'Consistency check', icon: 'tb-clipboard-check', blocks: [
+          { t: 'table', head: ['Direction', 'Result'], rows: [
+            ['Every PFMEA risk has a control', { v: 'Pass', pill: 'ok' }],
+            ['Every control traces to a PFMEA row', { v: 'Pass', pill: 'ok' }],
+            ['Special characteristics carried', { v: 'Pass', pill: 'ok' }],
+          ] },
+          { t: 'kv', rows: [['PFMEA risk <-> control matched', '34 / 34 rows'], ['Orphan controls', '0']] },
+        ], foot: 'Control Plan draft is ready - it goes to Human Approval next' },
+      ] },
+    ],
+  },
+  '8d': {
+    name: '8D Generation',
+    hook: '8D report ready - root cause confirmed by the team, approval comes next',
+    subs: [
+      { name: 'Complaint intake (D0-D2)', human: true, status: ['ok', 'Complaint received, 8D opened and team suggested - confirm the facts (D0 to D2)'], cards: [
+        { title: 'Complaint (D0)', icon: 'tb-alert-circle', blocks: [
+          { t: 'kv', rows: [['Complaint no', 'C-2026-014'], ['Part', 'ABC-MOCK-001 Rev A'], ['Emergency action', 'Stop shipment, check stock']] },
+        ] },
+        { title: 'Team (D1)', icon: 'tb-user-check', edit: true, blocks: [
+          { t: 'table', head: ['Role', 'Function', 'Status'], rows: [
+            ['Leader', 'Quality', 'Suggested'],
+            ['Member', { v: 'Production', on: true }, 'Suggested'],
+            ['Member', 'Engineering', 'Suggested'],
+          ] },
+        ] },
+        { title: 'Problem description (D2)', icon: 'tb-file-text', edit: true, blocks: [
+          { t: 'table', head: ['What', 'Where', 'When', 'How many'], rows: [
+            ['Terminal loose', { v: 'Op 80 crimp', on: true }, 'Week 47', '12 pcs'],
+          ] },
+        ] },
+      ] },
+      { name: 'Containment and root cause (D3-D4)', human: true, status: ['ok', 'Containment listed and 5-Why drafted - the team confirms the root cause (D3 to D4)'], cards: [
+        { title: 'Containment (D3)', icon: 'tb-shield-check', edit: true, blocks: [
+          { t: 'table', head: ['Action', 'Where', 'Owner'], rows: [
+            ['Sort stock', 'Warehouse', 'Quality'],
+            [{ v: '100% pull test', on: true }, 'Line', 'Production'],
+            ['Inform customer', 'Customer', 'Sales'],
+          ] },
+        ] },
+        { title: '5-Why chain (draft)', icon: 'tb-git-branch', blocks: [
+          { t: 'chain', items: ['Terminal loose', 'Under-crimp', 'Setting drifted', 'No setup check', 'No first-off rule'] },
+        ], foot: 'Root cause must be a system cause - human error is rejected' },
+      ] },
+      { name: 'Corrective and preventive action (D5-D7)', human: false, status: ['ok', 'Corrective and preventive actions proposed with owners and dates (D5 to D7)'], cards: [
+        { title: 'Actions', icon: 'tb-clipboard-check', edit: true, blocks: [
+          { t: 'table', head: ['Step', 'Action', 'Owner', 'Due'], rows: [
+            ['D5', { v: 'Add first-off crimp height check', on: true }, 'Production', 'Dec 10'],
+            ['D6', 'Run 3 lots, verify no repeat', 'Quality', 'Dec 24'],
+            ['D7', 'Add setup check to CP-08', 'Engineering', 'Dec 12'],
+          ] },
+        ] },
+        { title: 'Proposed document updates', icon: 'tb-file-text', blocks: [
+          { t: 'table', head: ['Document', 'Row', 'Change'], rows: [
+            ['PFMEA', 'FM-08', 'Detection control added'],
+            ['Control Plan', 'CP-08', 'Frequency 1/25 to 1/10'],
+          ] },
+        ], foot: 'Actions with owner and date: 3 of 3' },
+      ] },
+      { name: 'Closure and customer report (D8)', human: false, status: ['ok', '8D closed - the customer-facing report is built'], cards: [
+        { title: 'Report sections', icon: 'tb-certificate', blocks: [
+          { t: 'table', head: ['Section', 'Status'], rows: [
+            ['D0 Emergency response', { v: 'Done', pill: 'ok' }],
+            ['D1 to D2 Team and problem', { v: 'Done', pill: 'ok' }],
+            ['D3 to D4 Containment and cause', { v: 'Done', pill: 'ok' }],
+            ['D5 to D7 Actions', { v: 'Done', pill: 'ok' }],
+            ['D8 Closure', { v: 'Done', pill: 'ok' }],
+          ] },
+        ] },
+        { title: 'Report', icon: 'tb-file-text', blocks: [
+          { t: 'kv', rows: [['Format', 'Excel + PDF'], ['Pages', '2'], ['Goes to', 'Human Approval first']] },
+        ] },
+      ] },
+    ],
+  },
+  approval: {
+    name: 'Human Approval',
+    hook: 'Only approved drafts are released - everything else stays locked',
+    subs: [
+      { name: 'Quality engineer review', human: true, status: ['ok', 'Collected all drafts and highlighted the rows that changed'], cards: [
+        { title: 'Drafts waiting', icon: 'tb-table', edit: true, blocks: [
+          { t: 'table', head: ['Document', 'Rows', 'Flags', 'State'], rows: [
+            ['PFD', '20', '0', 'Review'],
+            [{ v: 'PFMEA', on: true }, '34', '2', 'Review'],
+            ['Control Plan', '34', '0', 'Review'],
+            ['8D report', '8 sections', '0', 'Review'],
+          ] },
+        ] },
+        { title: 'Comments', icon: 'tb-pencil', blocks: [
+          { t: 'kv', rows: [['Open comments', '2'], ['Last comment', 'Check row FM-12']] },
+        ] },
+      ] },
+      { name: 'Cross-functional rating input', human: true, status: ['ok', 'Rating sheet sent - 2 of 3 functions have answered, waiting for Production'], cards: [
+        { title: 'Team input', icon: 'tb-user-check', blocks: [
+          { t: 'table', head: ['Function', 'Person', 'Status'], rows: [
+            ['Design', 'Reviewer A', { v: 'Done', pill: 'ok' }],
+            ['Quality', 'Reviewer B', { v: 'Done', pill: 'ok' }],
+            ['Production', 'Reviewer C', { v: 'Waiting', pill: 'warn' }],
+          ] },
+        ] },
+        { title: 'Rating spread (top rows)', icon: 'tb-table', edit: true, blocks: [
+          { t: 'table', head: ['Failure mode', 'S', 'O', 'D', 'Agree?'], rows: [
+            ['Under-crimp', '9', '4', '3', 'Yes'],
+            ['Wrong terminal', { v: '7', on: true }, '3-5', '5', { v: 'Talk', pill: 'warn' }],
+          ] },
+        ] },
+      ] },
+      { name: 'Approval decision', human: true, status: ['ok', 'Reviews done and ratings agreed - waiting for your decision'], cards: [
+        { title: 'Approval summary', icon: 'tb-shield-check', blocks: [
+          { t: 'kv', rows: [['PFD', 'Ready'], ['PFMEA', 'Ready'], ['Control Plan', 'Ready'], ['8D report', 'Ready']] },
+        ] },
+      ] },
+      { name: 'Change approval', human: true, status: ['ok', 'An approved row was edited after an 8D - the changes are highlighted'], cards: [
+        { title: 'Change request', icon: 'tb-pencil', edit: true, blocks: [
+          { t: 'table', head: ['Doc / row', 'Before', 'After'], rows: [
+            ['PFMEA FM-08', 'Detection 4', { v: 'Detection 3', on: true }],
+            ['Control Plan CP-08', '1/25', '1/10'],
+            ['Revision', 'A', 'B (pending)'],
+          ] },
+        ] },
+        { title: 'Impact', icon: 'tb-alert-triangle', blocks: [
+          { t: 'kv', rows: [['Documents affected', '2'], ['Needs re-approval', 'Yes']] },
+        ] },
+      ] },
+    ],
+  },
+  output: {
+    name: 'Output and Audit',
+    hook: 'Approved documents exported - every step in the audit trail',
+    subs: [
+      { name: 'Document export', human: false, status: ['ok', 'Took the approved documents and built the Excel and Word files'], cards: [
+        { title: 'Files ready', icon: 'tb-files', blocks: [
+          { t: 'table', head: ['File', 'Format', 'Size'], rows: [
+            ['PFD', 'Excel', '48 KB'],
+            ['PFMEA', 'Excel', '212 KB'],
+            ['Control Plan', 'Excel', '160 KB'],
+            [{ v: '8D report', on: true }, 'Word', '90 KB'],
+          ] },
+        ] },
+        { title: 'Export progress', icon: 'tb-table', blocks: [
+          { t: 'kv', rows: [['PFD', '100%'], ['PFMEA', '100%'], ['Control Plan', '100%'], ['8D report', '80%']] },
+        ] },
+      ] },
+      { name: 'Audit trail', human: false, status: ['ok', 'Recorded every draft, edit, rating and approval - stamped who and when'], cards: [
+        { title: 'Audit trail (latest)', icon: 'clock', blocks: [
+          { t: 'table', head: ['Time', 'Who', 'Action'], rows: [
+            ['10:42', 'Agent', 'Generated PFMEA draft'],
+            ['11:05', 'Reviewer B', 'Entered S, O, D'],
+            ['11:30', 'Reviewer A', { v: 'Edited FM-12', on: true }],
+            ['12:10', 'Quality lead', 'Approved Control Plan'],
+          ] },
+          { t: 'kv', rows: [['Entries today', '48'], ['Edits without a name', '0']] },
+        ] },
+      ] },
+      { name: 'Revision control', human: false, status: ['ok', 'Revision number and date set - compared with the last revision'], cards: [
+        { title: 'Revision history', icon: 'tb-refresh', blocks: [
+          { t: 'table', head: ['Rev', 'Date', 'Change', 'Approved by'], rows: [
+            ['A', 'Dec 02', 'First release', 'Quality lead'],
+            ['B', 'Dec 12', { v: 'CP-08 frequency', on: true }, 'Quality lead (pending)'],
+          ] },
+          { t: 'kv', rows: [['Active revision', 'A'], ['Pending', 'B']] },
+        ] },
+      ] },
+      { name: 'Alerts', human: false, status: ['warn', 'Watching data, approvals and due dates - 2 items need attention'], cards: [
+        { title: 'Alerts', icon: 'tb-alert-circle', edit: true, blocks: [
+          { t: 'table', head: ['Alert', 'Sent to', 'Channel'], rows: [
+            [{ v: 'Missing data', on: true }, 'Quality manager', 'Email, app'],
+            ['Approval waiting', 'Reviewer C', 'Email, app'],
+          ] },
+        ], foot: '2 input files missing - PFMEA has waited 2 days for Production rating' },
+      ] },
+    ],
+  },
 }
