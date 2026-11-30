@@ -11,6 +11,7 @@ import { BrandLockup } from './BrandLockup'
 import { PaneGrip } from './PaneGrip'
 import { paneHeaderProps } from '../lib/paneSwap'
 import { WorkflowStepper } from './WorkflowStepper'
+import { startTour } from '../lib/tour'
 import { appConfig, setQualityEngineer } from '../config/app.config'
 
 export function TopBar() {
@@ -22,6 +23,7 @@ export function TopBar() {
         <BrandLockup tag="Quality Reporting" />
       </div>
       <div className="topbar-right">
+        <button className="icon-btn tour-btn" onClick={startTour} aria-label="Take a tour of the platform" title="Take a tour"><Icon name="info" /></button>
         <button className="icon-btn" aria-pressed={theme === 'light'} onClick={() => setUi({ theme: theme === 'dark' ? 'light' : 'dark' })}
           aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`} title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}>
           <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
