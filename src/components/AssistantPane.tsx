@@ -1,7 +1,7 @@
 // BuLLMaps Assistant (middle pane), on assistant-ui primitives with a local runtime. It owns the router: it takes the
 // request (typed or a voice note), asks ONE short clarifying question when something is missing, reads the plan back
 // and hard-stops for approval (skills/router.ts). Nothing here publishes or spends.
-// Chat layout: ChatGPT-style thread. Empty = Orb + greeting + composer + starter chips; then accent user bubbles
+// Chat layout: ChatGPT-style thread. Empty = bull + greeting + composer + starter chips; then accent user bubbles
 // (editable; edit + resend regenerates), replies beside a "B" avatar with an always-visible action bar, streamed with Stop.
 // "+" attaches files to the chat only.
 import './assistant.css'
@@ -11,7 +11,7 @@ import { createDictation, fmtClock, stopDictation, useDictate } from './dictatio
 import { setUi, useUi } from '../lib/store'
 import { sendToRouter, useTask } from '../skills/task'
 import { Icon, Tip, fmtBytes } from './ui'
-import Orb from './reactbits/Orb'
+import bullHead from '../assets/bull-head.png'
 import { PaneGrip } from './PaneGrip'
 import { paneHeaderProps } from '../lib/paneSwap'
 
@@ -57,7 +57,7 @@ export function AssistantPane() {
     posted.current = note.id
     void runtime.thread.append({ role: 'assistant', content: [{ type: 'text', text: note.text }] })
   }, [note, runtime])
-  // + Task: a fresh thread (the Orb returns) and the composer focused.
+  // + Task: a fresh thread (the bull returns) and the composer focused.
   const seen = useRef(fresh)
   useEffect(() => {
     if (fresh === seen.current) return
@@ -96,7 +96,7 @@ export function AssistantPane() {
 /** Empty: the greeting with the composer and starter chips centred. Otherwise the thread, then the composer. */
 function ThreadBody() {
   const empty = useAuiState(s => s.thread.messages.length === 0)
-  // The first message: the idle Orb and greeting fade out over the conversation as it fades in (~300ms, no snap).
+  // The first message: the bull and greeting fade out over the conversation as it fades in (~300ms, no snap).
   const [leaving, setLeaving] = useState(false)
   const wasEmpty = useRef(empty)
   useEffect(() => { if (wasEmpty.current && !empty) setLeaving(true); wasEmpty.current = empty }, [empty])
@@ -106,12 +106,12 @@ function ThreadBody() {
       {/* Files dropped on the pane attach to the chat, like "+". */}
       <ComposerPrimitive.AttachmentDropzone className="as-dropzone">
         {empty ? <div className="as-empty">
-          <IdleOrb />
+          <span className="as-bull"><img src={bullHead} alt="" /></span>
           <h3 className="as-hello">How can <span className="as-blue">BuLLM</span> <span className="as-orange">help you today?</span></h3>
           <p className="as-sub">Tell me what you need - type it or send a voice note.</p>
           <Composer chips={STARTER_CHIPS} />
         </div> : <>
-          {leaving && <div className="as-empty as-empty-ghost" aria-hidden><IdleOrb paused /><h3 className="as-hello">How can <span className="as-blue">BuLLM</span> <span className="as-orange">help you today?</span></h3></div>}
+          {leaving && <div className="as-empty as-empty-ghost" aria-hidden><span className="as-bull"><img src={bullHead} alt="" /></span><h3 className="as-hello">How can <span className="as-blue">BuLLM</span> <span className="as-orange">help you today?</span></h3></div>}
           <ThreadPrimitive.Viewport className={`as-viewport${leaving ? ' as-fade-in' : ''}`}>
             <ThreadPrimitive.Messages components={{ UserMessage, AssistantMessage, EditComposer }} />
           </ThreadPrimitive.Viewport>
@@ -122,15 +122,6 @@ function ThreadBody() {
   )
 }
 
-// Style-guide blues only: the accent, a light tint of it (the swirl blends these two, so it must differ enough to read),
-// and a shadow tone. The Orb parses colour strings, not CSS vars.
-const ORB = { light: { colors: ['#006C99', '#8FC6DE', '#C5D0E1'], background: '#FFFFFF' }, dark: { colors: ['#5B83F2', '#9DB4F8', '#142540'], background: '#101E32' } }
-/** The idle-assistant Orb above the greeting: slow, low hover lean, dimmed (in CSS: its own opacity greys a light background). */
-function IdleOrb({ paused }: { paused?: boolean }) {
-  const o = ORB[useUi(s => s.theme)]
-  return <div className="as-orb" aria-hidden><Orb colors={o.colors} backgroundColor={o.background} speed={1.05} hoverIntensity={0.3} glow={0.8}
-    size={1} rotateOnHover={false} clickPulse={false} intro={!paused} paused={paused} /></div>
-}
 
 /** Attachment cards, with the suggestion chips above the rounded composer (+ · input · mic · Send / Stop). */
 function Composer({ chips }: { chips: string[] }) {
