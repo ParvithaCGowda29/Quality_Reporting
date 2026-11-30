@@ -15,28 +15,28 @@ export function LoginPage() {
   const theme = useUi(s => s.theme)
   // Same theme mechanism as the workbench: the store holds the saved preference, else the system one.
   useEffect(() => { document.documentElement.dataset.theme = theme }, [theme])
-  useEffect(() => { const t = document.title; document.title = 'Sign in · BuLLMaps'; return () => { document.title = t } }, [])
+  useEffect(() => { const t = document.title; document.title = 'Sign in · Quality Reporting'; return () => { document.title = t } }, [])
   // Only a Masters switch (?from=masters) shows the banner; the flag is consumed so a refresh shows none.
   const [fromMasters] = useState(consumeFromMasters)
 
   return (<>
-    {fromMasters && <div className="login-banner" role="status"><Icon name="info" size={14} />Your Masters session has ended - sign in to continue to BuLLMaps.</div>}
+    {fromMasters && <div className="login-banner" role="status"><Icon name="info" size={14} />Your Masters session has ended - sign in to continue to Quality Reporting.</div>}
     <main className={`login-page${fromMasters ? ' has-banner' : ''}`}>
       <div className="login-card">
+        <Showcase />
         <section className="login-left">
           <div className="login-brand">
             <img src={logo} alt="" width={68} height={68} className="login-logo" />
             <div>
               <BrandLockup className="login-lockup" />
-              <div className="login-product">Quality Reporting workspace<span className="login-chip">BuLLMaps</span></div>
+              <div className="login-product">Quality Reporting</div>
             </div>
           </div>
           <h1 className="login-title">Welcome back</h1>
-          <p className="login-lede">Sign in to your BuLLMaps workspace.</p>
+          <p className="login-lede">Sign in to your Quality Reporting workspace.</p>
           <SignInForm />
           <p className="login-note">Access is invite-only. Contact your administrator for an account.</p>
         </section>
-        <Showcase />
       </div>
     </main>
   </>)
@@ -175,11 +175,11 @@ function Showcase() {
   const m = LOGIN_MESSAGES[i]
   const old = prev !== null ? LOGIN_MESSAGES[prev] : null
   return (
-    <aside className="login-panel" aria-label="BuLLMaps highlights">
+    <aside className="login-panel" aria-label="Quality Reporting highlights">
       <img src={panel} alt="" className="login-panel-art" width={580} height={440} />
       <div className="login-panel-body">
         <ul className="login-chips" aria-label="Product areas">
-          <li>Ten skills</li><li>Voice notes</li><li>Approvals</li>
+          <li>7 skills</li><li>Human approval</li><li>IATF 16949</li>
         </ul>
         <div className="login-rotator" onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)}
           onFocus={() => setHeld(true)} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setHeld(false) }}>

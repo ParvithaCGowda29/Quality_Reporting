@@ -11,7 +11,6 @@ const fromMasters = () => location.pathname === '/login' && new URLSearchParams(
 const subs = new Set<() => void>()
 
 function read(): string | null {
-  if (!import.meta.env.DEV) return null
   try { return sessionStorage.getItem(KEY) ?? localStorage.getItem(KEY) } catch { return null }
 }
 let email = read()
