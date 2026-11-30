@@ -19,7 +19,7 @@ import { ingest, useAddedFiles } from './UploadDialog'
 // Shiny Text parses colour strings (CSS vars do not parse): text token with a soft accent sheen, per theme.
 const SHINE = { light: { color: '#0F1B2D', shine: '#006C99' }, dark: { color: '#E6EDF7', shine: '#5B83F2' } }
 
-function Waiting({ leaving }: { leaving?: boolean }) {
+export function Waiting({ leaving }: { leaving?: boolean }) {
   const s = SHINE[useUi(u => u.theme)]
   return (
     <div className={`rw${leaving ? ' rw-leaving' : ''}`} aria-hidden={leaving || undefined}>
