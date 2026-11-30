@@ -34,7 +34,7 @@ function Reports({ pid }: { pid?: string }) {
 }
 
 // Skills a finished run can hand over to with its Next button. Human Approval and beyond stay a manual start.
-export const NEXT_CHAIN = ['intake', 'pfd', 'pfmea', 'cp']
+export const NEXT_CHAIN = ['intake', 'pfd', 'pfmea', 'cp', 'approval', 'output']
 /** The skill a finished run hands over to, or undefined at the end of the chain (Human Approval stays manual). */
 export const nextInChain = (id: string | undefined) => { const i = NEXT_CHAIN.indexOf(id ?? ''); return i < 0 ? undefined : NEXT_CHAIN[i + 1] }
 
