@@ -2,8 +2,8 @@
 export interface LoginMessage { headline: string; flow: string }
 
 export const LOGIN_MESSAGES: LoginMessage[] = [
-  { headline: 'Say what you need. A skill picks it up from there.', flow: 'Ask > Clarify > Plan > Approve' },
-  { headline: 'Reels, posts and reports from one voice note.', flow: 'Voice note > Brief > Draft > Review' },
-  { headline: 'Nothing publishes or spends without your approval.', flow: 'Plan > Read back > Approve > Publish' },
-  { headline: 'Ten marketing skills, one assistant.', flow: 'Audit > Create > Publish > Report' },
+  { headline: 'From part documents to a full quality package.', flow: 'Intake > PFD > PFMEA > Control Plan' },
+  { headline: 'Every draft checked against IATF 16949.', flow: 'Draft > Standards check > Gaps flagged' },
+  { headline: 'Nothing releases without your approval.', flow: 'Draft > Review > Approve > Release' },
+  { headline: 'An 8D report when a complaint lands.', flow: 'Complaint > Contain > Root cause > Correct' },
 ]

@@ -4,11 +4,13 @@
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { SKILLS } from '../skills/skills.config.ts'
+import { RUNS } from '../skills/output.config.ts'
 import { BRANCH, FLOW, MAIN_PATH, STATUS_LABEL, idleLine, modelFromTask, subSummary, type Model, type StageMeta, type StageStatus, type StageView } from '../skills/stages.ts'
 import { PREVIEW } from '../skills/stages.preview.ts'
-import { selectSkill, selectSub, setProject, useTask } from '../skills/task'
+import { selectSkill, selectSub, setProject, startRun, useTask } from '../skills/task'
 import { api } from '../api/client'
 import { useLoad } from './SkillPanels'
+import bullHead from '../assets/bull-head.png'
 import { Icon } from './ui'
 import { UploadDialog, useFileCount } from './UploadDialog'
 import './stepper.css'
@@ -77,7 +79,7 @@ function ProjectPicker() {
 }
 
 export function WorkflowStepper() {
-  const { skill, sub, task, project } = useTask(s => s)
+  const { skill, sub, task, project, run } = useTask(s => s)
   const live = useLoad(liveStages, project?.id).data
   const routed = modelFromTask(task, IDS)
   // Backend data wins once a plan has run; a plan still waiting (input / approval) shows on its stage.
@@ -111,13 +113,27 @@ export function WorkflowStepper() {
   }
 
   const card = (m: StageMeta, n: number, branch = false) => {
-    const i = IDS.indexOf(m.id), sk = SKILLS[i], v = model.stages[m.id]
+    const i = IDS.indexOf(m.id), sk = SKILLS[i]
+    let v = model.stages[m.id]
+    // A live OUTPUT run reports its own progress: done subs, the running one, Approve stops.
+    if (run && IDS[run.skill] === m.id && RUNS[m.id]) {
+      const subsMap: Record<number, StageStatus> = {}
+      sk.subskills.forEach((_, j) => {
+        subsMap[j] = run.phase === 'done' || j < run.sub ? 'complete' : j === run.sub ? (run.phase === 'hold' ? 'waiting-approval' : 'running') : 'not-started'
+      })
+      v = {
+        status: run.phase === 'done' ? 'complete' : 'running',
+        label: run.phase === 'done' ? 'Complete' : `In progress - ${run.sub + 1} of ${sk.subskills.length} sub-skills`,
+        subs: subsMap,
+      }
+    }
     const status = v?.status ?? 'not-started'
     const isSel = selectedId === m.id
     const locked = !unlocked(m)
     const isOpen = !locked && (branch ? branchOpen : expanded === m.id)
     const line = v?.label ?? idleLine(m)
     const toggle = () => {
+      if (RUNS[m.id]) { startRun(i); if (branch) setBranchOpen(true); else setExpanded(m.id); return }
       selectSkill(i) // shows its context in the other panes; never starts work
       if (locked) return
       if (branch) setBranchOpen(o => !o)
@@ -153,11 +169,16 @@ export function WorkflowStepper() {
                   const right = m.id === 'intake' && j === 0 // "Add files above" sits to the right of Upload
                   return (
                     <li key={ss.name}>
-                      <button type="button" className={`qw-sub${on ? ' on' : ''}`} data-qw aria-current={on ? 'true' : undefined} onClick={() => selectSub(i, j)}>
+                      <button type="button" className={`qw-sub${on ? ' on' : ''}`} data-qw aria-current={on ? 'true' : undefined} onClick={() => { if (RUNS[m.id]) startRun(i, j); else selectSub(i, j) }}>
                         {ssS === 'not-started' ? <span className="qw-subico" aria-hidden><Icon name={SUB_ICON[ss.name] ?? 'circle'} size={14} /></span> : <Node s={ssS} size={16} />}
                         <span className="qw-sub-t"><span>{ss.name}<span className="sr-only">, {STATUS_LABEL[ssS]}</span></span>
                           {note && !right && <span className="qw-note">{note}</span>}</span>
                         {note && right && <span className="qw-note qw-right">{note}</span>}
+                        {RUNS[m.id] && (
+                          <span className="qw-mode" title={RUNS[m.id].subs[j]?.human ? 'Human in the loop' : 'Automated'} aria-label={RUNS[m.id].subs[j]?.human ? 'Human in the loop' : 'Automated'}>
+                            {RUNS[m.id].subs[j]?.human ? <Icon name="user" size={13} stroke={1.8} /> : <img src={bullHead} alt="" />}
+                          </span>
+                        )}
                       </button>
                     </li>
                   )

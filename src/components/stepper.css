@@ -116,3 +116,8 @@
 .qw-proj.on { flex-direction: row; align-items: center; justify-content: space-between; }
 .qw-proj.on > span { display: flex; flex-direction: column; font-size: 13px; }
 .qw-add-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Run tracker: bull = automated, person = human in the loop (per the approved wireframes). */
+.qw-mode { flex: none; margin-left: auto; display: grid; place-items: center; color: var(--muted); }
+.qw-mode img { width: 14px; height: 14px; border-radius: 50%; }
+.qw-sub.on .qw-mode { color: var(--accent-ink); }
