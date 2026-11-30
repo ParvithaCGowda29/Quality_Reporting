@@ -63,8 +63,8 @@
 @media (prefers-reduced-motion: reduce) { .qw-chev .icon, .qw-collapse, .qw-body { transition: none; } .qw .icon.spin { animation: none; } }
 
 /* ---- Left pane restyle: vertical progress rail, pill, teal accent (scoped to .qw; light + dark) ---- */
-.qw { --teal: #008CA8; --teal-ink: #062226; --teal-soft: rgba(0, 140, 168, .16); --dot: #008CA8; }
-:root[data-theme="light"] .qw { --teal: #008CA8; --teal-ink: #fff; --teal-soft: rgba(0, 140, 168, .13); }
+.qw { --teal: var(--accent); --teal-ink: #fff; --teal-soft: var(--accent-soft); --dot: var(--accent); }
+:root[data-theme="light"] .qw { --teal: var(--accent); --teal-ink: #fff; --teal-soft: var(--accent-soft); }
 
 
 .qw-add { flex: none; padding: 10px 12px 4px; text-align: center; }

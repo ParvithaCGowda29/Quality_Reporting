@@ -12,6 +12,8 @@ import { setUi, useUi } from '../lib/store'
 import { sendToRouter, useTask } from '../skills/task'
 import { Icon, Tip, fmtBytes } from './ui'
 import Orb from './reactbits/Orb'
+import { PaneGrip } from './PaneGrip'
+import { paneHeaderProps } from '../lib/paneSwap'
 
 /** Empty-state chips: shown until the first message, then gone. */
 export const STARTER_CHIPS = ['Draft the PFD for part 1801EA300070N', 'Draft the PFMEA failure modes and ratings', 'Start an 8D for the INDIC complaint', 'What data is still missing for the PFMEA?']
@@ -68,7 +70,7 @@ export function AssistantPane() {
   // Hidden by the person only; the runtime provider stays mounted, so the thread keeps its messages.
   if (collapsed) return (
     <AssistantRuntimeProvider runtime={runtime}>
-      <aside className="shell-pane shell-rail" aria-label="BuLLMaps Assistant">
+      <aside className="shell-pane shell-rail" aria-label="BuLLM Assistant">
         <button className="rail-show" onClick={toggle} aria-expanded={false} aria-label="Show assistant">
           <Icon name="panel-right" size={16} /><span>Show assistant</span>
         </button>
@@ -78,9 +80,12 @@ export function AssistantPane() {
   return (
     <AssistantRuntimeProvider runtime={runtime}>
       <aside className="shell-pane assist" aria-labelledby="assist-title">
-        <header className="shell-head">
-          <h2 id="assist-title"><Icon name="sparkle" size={13} />BuLLMaps Assistant</h2>
-          <button className="btn btn-ghost sm as-hide" onClick={toggle} aria-expanded aria-label="Hide assistant"><Icon name="panel-left" size={14} />Hide assistant</button>
+        <header className="shell-head" {...paneHeaderProps}>
+          <h2 id="assist-title"><Icon name="sparkle" size={13} />BuLLM Assistant</h2>
+          <span className="as-head-actions">
+            <PaneGrip pane="mid" />
+            <button className="btn btn-ghost sm as-hide" onClick={toggle} aria-expanded aria-label="Hide assistant"><Icon name="panel-left" size={14} />Hide assistant</button>
+          </span>
         </header>
         <ThreadBody />
       </aside>
@@ -102,11 +107,11 @@ function ThreadBody() {
       <ComposerPrimitive.AttachmentDropzone className="as-dropzone">
         {empty ? <div className="as-empty">
           <IdleOrb />
-          <h3 className="as-hello">How can I help you today?</h3>
+          <h3 className="as-hello">How can <span className="as-blue">BuLLM</span> <span className="as-orange">help you today?</span></h3>
           <p className="as-sub">Tell me what you need - type it or send a voice note.</p>
           <Composer chips={STARTER_CHIPS} />
         </div> : <>
-          {leaving && <div className="as-empty as-empty-ghost" aria-hidden><IdleOrb paused /><h3 className="as-hello">How can I help you today?</h3></div>}
+          {leaving && <div className="as-empty as-empty-ghost" aria-hidden><IdleOrb paused /><h3 className="as-hello">How can <span className="as-blue">BuLLM</span> <span className="as-orange">help you today?</span></h3></div>}
           <ThreadPrimitive.Viewport className={`as-viewport${leaving ? ' as-fade-in' : ''}`}>
             <ThreadPrimitive.Messages components={{ UserMessage, AssistantMessage, EditComposer }} />
           </ThreadPrimitive.Viewport>
@@ -119,7 +124,7 @@ function ThreadBody() {
 
 // Style-guide blues only: the accent, a light tint of it (the swirl blends these two, so it must differ enough to read),
 // and a shadow tone. The Orb parses colour strings, not CSS vars.
-const ORB = { light: { colors: ['#008CA8', '#9AD6E3', '#C5D0E1'], background: '#FFFFFF' }, dark: { colors: ['#008CA8', '#8FD3E0', '#142540'], background: '#101E32' } }
+const ORB = { light: { colors: ['#006C99', '#8FC6DE', '#C5D0E1'], background: '#FFFFFF' }, dark: { colors: ['#5B83F2', '#9DB4F8', '#142540'], background: '#101E32' } }
 /** The idle-assistant Orb above the greeting: slow, low hover lean, dimmed (in CSS: its own opacity greys a light background). */
 function IdleOrb({ paused }: { paused?: boolean }) {
   const o = ORB[useUi(s => s.theme)]

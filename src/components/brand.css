@@ -4,8 +4,8 @@
 .brand-lockup .brand-logo { display: block; height: 2.2em; width: auto; border-radius: 8px; background: #fff; } /* exact artwork incl. tagline; white tile keeps it legible in dark theme */
 .brand-lockup .brand-mark { font-size: 1em; font-weight: 800; letter-spacing: -.01em; line-height: 1; white-space: nowrap; color: var(--text); }
 .brand-lockup .brand-bu { color: #FF9800; }
-.brand-lockup .brand-llm { color: #008CA8; }
-:root:not([data-theme="light"]) .brand-lockup .brand-llm { color: #008CA8; }
+.brand-lockup .brand-llm { color: #006C99; }
+:root:not([data-theme="light"]) .brand-lockup .brand-llm { color: #006C99; }
 .brand-lockup .brand-tag { font-size: max(.43em, 12px); font-weight: 500; white-space: nowrap; color: var(--muted); }
 .topbar .brand-lockup { --bl: 18px; }
 /* Narrow top bar: the wordmark alone at its compact size. */

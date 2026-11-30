@@ -5,7 +5,7 @@
 .brand { gap: 14px; }
 .brand-mark { font-weight: 800; font-size: 17px; letter-spacing: -.02em; color: var(--text); white-space: nowrap; }
 .brand-bu { color: #F59E0B; }
-.brand-llm { color: #008CA8; }
+.brand-llm { color: #006C99; }
 .crumbs { margin-left: 10px; }
 .topbar-right { gap: 8px; }
 .sync-text { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
@@ -285,3 +285,21 @@
 .nv-st-fail { color: var(--err); }
 .nv-st-ready { color: var(--faint); }
 .nv-item.on .nv-st { color: var(--accent-ink); }
+
+/* ---- Pane swapping (30 Nov 2026, per user: RFQ_automation's look and feel) ---- */
+.shell[data-pane-drag] { user-select: none; cursor: grabbing; }
+.pane-ghost { position: fixed; z-index: 100; margin: 0; display: flex; opacity: .9; pointer-events: none; filter: drop-shadow(0 16px 30px rgb(15 23 42 / .35)); }
+.pane-ghost > * { flex: 1; min-width: 0; }
+[data-layout-pane][data-drop-slot] { position: relative; border-radius: 12px; }
+[data-layout-pane][data-drop-slot] > * { visibility: hidden; }
+[data-layout-pane][data-drop-slot]::before { content: ''; position: absolute; inset: 0; border: 2px dashed var(--accent); border-radius: 12px; background: var(--accent-soft); }
+[data-layout-pane][data-drop-slot]::after { content: 'Drop to place here'; position: absolute; inset: 0; display: grid; place-items: center; color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.pane-swap { color: var(--accent); }
+.pane-hint { position: fixed; z-index: 130; transform: translateX(-50%); max-width: 300px; padding: 12px 14px; border-radius: 12px; background: var(--accent); color: #fff; box-shadow: 0 12px 30px rgb(15 23 42 / .25); font-size: 13px; }
+.pane-hint::before { content: ''; position: absolute; top: -5px; left: 50%; width: 10px; height: 10px; margin-left: -5px; transform: rotate(45deg); background: inherit; }
+.pane-hint p { margin: 0 0 10px; font-weight: 600; line-height: 1.35; }
+.pane-hint-actions { display: flex; align-items: center; gap: 12px; }
+.pane-hint-ok { padding: 5px 14px; border: 0; border-radius: 99px; background: #fff; color: var(--accent); font-weight: 700; font-size: 12px; cursor: pointer; }
+.pane-hint-later { padding: 5px 0; border: 0; background: none; color: rgb(255 255 255 / .85); font-size: 12px; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.pane-hint-later:hover { color: #fff; }
+.as-head-actions { display: inline-flex; align-items: center; gap: 6px; flex: none; }
