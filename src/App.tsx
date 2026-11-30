@@ -12,6 +12,7 @@ import {
   PANE_HINT_KEY, PANE_ORDER_KEY, type PaneId, type PaneOrder,
 } from './lib/paneSwap'
 import { SKILLS } from './skills/skills.config.ts'
+import { RUNS } from './skills/output.config.ts'
 import { useTask } from './skills/task'
 import { LoginPage } from './features/login/LoginPage'
 import { useSession } from './features/login/session'
@@ -37,6 +38,14 @@ function Shell() {
   const drawer = useUi(s => s.drawer)
   const shell = useUi(s => s.shell)
   const skill = useTask(s => SKILLS[s.skill]?.name)
+  // During an OUTPUT run the header tracks it: "Skill - current sub-skill".
+  const runTitle = useTask(s => {
+    if (!s.run) return null
+    const def = RUNS[SKILLS[s.run.skill]?.id]
+    if (!def) return null
+    if (s.run.phase === 'done') return `${def.name} - Complete`
+    return `${def.name} - ${def.subs[Math.min(s.run.sub, def.subs.length - 1)].name}`
+  })
   useEffect(() => { document.documentElement.dataset.theme = theme }, [theme])
   useEffect(() => {
     if (!drawer) return
@@ -279,7 +288,7 @@ function Shell() {
         <div className="shell-slot" style={{ order: paneOrder.indexOf('right') }} data-layout-pane="right">
           <section className="shell-pane workspace" aria-labelledby="ws-title">
             <header className="shell-head ws-head" {...paneHeaderProps}>
-              <h2 id="ws-title" tabIndex={-1}><Icon name="table" size={13} /><span className="ws-kicker">Results &amp; edits</span>{skill && <span className="ws-title">{skill}</span>}</h2>
+              <h2 id="ws-title" tabIndex={-1}><Icon name="table" size={13} /><span className="ws-kicker">Results &amp; edits</span>{(runTitle ?? skill) && <span className="ws-title">{runTitle ?? skill}</span>}</h2>
               <PaneGrip pane="right" />
             </header>
             <div className="ws-body"><ResultsPane /></div>

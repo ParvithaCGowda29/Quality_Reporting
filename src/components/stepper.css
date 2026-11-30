@@ -111,3 +111,8 @@
   background: var(--surface); color: var(--text); box-shadow: 0 8px 24px rgba(0, 0, 0, .22); font-size: 12px; line-height: 1.45; text-align: left;
   overflow-wrap: anywhere; pointer-events: none; opacity: 1; }
 .qw-tip .tip-note { display: block; margin-top: 4px; color: var(--muted); }
+
+/* Run tracker: bull = automated, person = human in the loop (per the approved wireframes). */
+.qw-mode { flex: none; margin-left: auto; display: grid; place-items: center; color: var(--muted); }
+.qw-mode img { width: 14px; height: 14px; border-radius: 50%; }
+.qw-sub.on .qw-mode { color: var(--accent-ink); }

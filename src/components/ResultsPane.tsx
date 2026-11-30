@@ -10,6 +10,9 @@ import { Icon } from './ui'
 import { useUi } from '../lib/store'
 import { at, type Task } from '../skills/router.ts'
 import { approve, cancel, useTask } from '../skills/task'
+import { SKILLS } from '../skills/skills.config.ts'
+import { RUNS } from '../skills/output.config.ts'
+import { OutputRun } from './OutputPane'
 
 // Shiny Text parses colour strings (CSS vars do not parse): text token with a soft accent sheen, per theme.
 const SHINE = { light: { color: '#0F1B2D', shine: '#006C99' }, dark: { color: '#E6EDF7', shine: '#5B83F2' } }
@@ -30,12 +33,15 @@ function Waiting({ leaving }: { leaving?: boolean }) {
 
 export function ResultsPane() {
   const task = useTask(s => s.task)
+  const run = useTask(s => s.run)
   // A task is "started" once a skill has a plan for it; a clarifying question alone keeps the waiting state.
   const shown = task && task.phase !== 'clarify' ? task : null
   const [leaving, setLeaving] = useState(false)
   const had = useRef(!!shown)
   useEffect(() => { if (!had.current && shown) setLeaving(true); had.current = !!shown }, [shown])
   useEffect(() => { if (!leaving) return; const t = setTimeout(() => setLeaving(false), 450); return () => clearTimeout(t) }, [leaving])
+  // A skill run owns the pane: status + documents per sub-skill, Approve on human-guided steps.
+  if (run && RUNS[SKILLS[run.skill]?.id]) return <div className="rw-main"><OutputRun /></div>
   if (!shown) return <div className="rw-main"><Waiting /></div>
   return (
     <div className="rw-main">
