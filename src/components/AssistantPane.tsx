@@ -1,7 +1,7 @@
 // BuLLMaps Assistant (middle pane), on assistant-ui primitives with a local runtime. It owns the router: it takes the
 // request (typed or a voice note), asks ONE short clarifying question when something is missing, reads the plan back
 // and hard-stops for approval (skills/router.ts). Nothing here publishes or spends.
-// Chat layout: ChatGPT-style thread. Empty = Orb + greeting + composer + starter chips; then accent user bubbles
+// Chat layout: ChatGPT-style thread. Empty = bull + greeting + composer + starter chips; then accent user bubbles
 // (editable; edit + resend regenerates), replies beside a "B" avatar with an always-visible action bar, streamed with Stop.
 // "+" attaches files to the chat only.
 import './assistant.css'
@@ -11,7 +11,9 @@ import { createDictation, fmtClock, stopDictation, useDictate } from './dictatio
 import { setUi, useUi } from '../lib/store'
 import { sendToRouter, useTask } from '../skills/task'
 import { Icon, Tip, fmtBytes } from './ui'
-import Orb from './reactbits/Orb'
+import bullHead from '../assets/bull-head.png'
+import { PaneGrip } from './PaneGrip'
+import { paneHeaderProps } from '../lib/paneSwap'
 
 /** Empty-state chips: shown until the first message, then gone. */
 export const STARTER_CHIPS = ['Draft the PFD for part 1801EA300070N', 'Draft the PFMEA failure modes and ratings', 'Start an 8D for the INDIC complaint', 'What data is still missing for the PFMEA?']
@@ -55,7 +57,7 @@ export function AssistantPane() {
     posted.current = note.id
     void runtime.thread.append({ role: 'assistant', content: [{ type: 'text', text: note.text }] })
   }, [note, runtime])
-  // + Task: a fresh thread (the Orb returns) and the composer focused.
+  // + Task: a fresh thread (the bull returns) and the composer focused.
   const seen = useRef(fresh)
   useEffect(() => {
     if (fresh === seen.current) return
@@ -68,7 +70,7 @@ export function AssistantPane() {
   // Hidden by the person only; the runtime provider stays mounted, so the thread keeps its messages.
   if (collapsed) return (
     <AssistantRuntimeProvider runtime={runtime}>
-      <aside className="shell-pane shell-rail" aria-label="BuLLMaps Assistant">
+      <aside className="shell-pane shell-rail" aria-label="BuLLM Assistant">
         <button className="rail-show" onClick={toggle} aria-expanded={false} aria-label="Show assistant">
           <Icon name="panel-right" size={16} /><span>Show assistant</span>
         </button>
@@ -78,9 +80,12 @@ export function AssistantPane() {
   return (
     <AssistantRuntimeProvider runtime={runtime}>
       <aside className="shell-pane assist" aria-labelledby="assist-title">
-        <header className="shell-head">
-          <h2 id="assist-title"><Icon name="sparkle" size={13} />BuLLMaps Assistant</h2>
-          <button className="btn btn-ghost sm as-hide" onClick={toggle} aria-expanded aria-label="Hide assistant"><Icon name="panel-left" size={14} />Hide assistant</button>
+        <header className="shell-head" {...paneHeaderProps}>
+          <h2 id="assist-title"><Icon name="sparkle" size={13} />BuLLM Assistant</h2>
+          <span className="as-head-actions">
+            <PaneGrip pane="mid" />
+            <button className="btn btn-ghost sm as-hide" onClick={toggle} aria-expanded aria-label="Hide assistant"><Icon name="panel-left" size={14} />Hide assistant</button>
+          </span>
         </header>
         <ThreadBody />
       </aside>
@@ -91,7 +96,7 @@ export function AssistantPane() {
 /** Empty: the greeting with the composer and starter chips centred. Otherwise the thread, then the composer. */
 function ThreadBody() {
   const empty = useAuiState(s => s.thread.messages.length === 0)
-  // The first message: the idle Orb and greeting fade out over the conversation as it fades in (~300ms, no snap).
+  // The first message: the bull and greeting fade out over the conversation as it fades in (~300ms, no snap).
   const [leaving, setLeaving] = useState(false)
   const wasEmpty = useRef(empty)
   useEffect(() => { if (wasEmpty.current && !empty) setLeaving(true); wasEmpty.current = empty }, [empty])
@@ -101,12 +106,12 @@ function ThreadBody() {
       {/* Files dropped on the pane attach to the chat, like "+". */}
       <ComposerPrimitive.AttachmentDropzone className="as-dropzone">
         {empty ? <div className="as-empty">
-          <IdleOrb />
-          <h3 className="as-hello">How can I help you today?</h3>
+          <span className="as-bull"><img src={bullHead} alt="" /></span>
+          <h3 className="as-hello">How can <span className="as-blue">BuLLM</span> <span className="as-orange">help you today?</span></h3>
           <p className="as-sub">Tell me what you need - type it or send a voice note.</p>
           <Composer chips={STARTER_CHIPS} />
         </div> : <>
-          {leaving && <div className="as-empty as-empty-ghost" aria-hidden><IdleOrb paused /><h3 className="as-hello">How can I help you today?</h3></div>}
+          {leaving && <div className="as-empty as-empty-ghost" aria-hidden><span className="as-bull"><img src={bullHead} alt="" /></span><h3 className="as-hello">How can <span className="as-blue">BuLLM</span> <span className="as-orange">help you today?</span></h3></div>}
           <ThreadPrimitive.Viewport className={`as-viewport${leaving ? ' as-fade-in' : ''}`}>
             <ThreadPrimitive.Messages components={{ UserMessage, AssistantMessage, EditComposer }} />
           </ThreadPrimitive.Viewport>
@@ -117,15 +122,6 @@ function ThreadBody() {
   )
 }
 
-// Style-guide blues only: the accent, a light tint of it (the swirl blends these two, so it must differ enough to read),
-// and a shadow tone. The Orb parses colour strings, not CSS vars.
-const ORB = { light: { colors: ['#008CA8', '#9AD6E3', '#C5D0E1'], background: '#FFFFFF' }, dark: { colors: ['#008CA8', '#8FD3E0', '#142540'], background: '#101E32' } }
-/** The idle-assistant Orb above the greeting: slow, low hover lean, dimmed (in CSS: its own opacity greys a light background). */
-function IdleOrb({ paused }: { paused?: boolean }) {
-  const o = ORB[useUi(s => s.theme)]
-  return <div className="as-orb" aria-hidden><Orb colors={o.colors} backgroundColor={o.background} speed={1.05} hoverIntensity={0.3} glow={0.8}
-    size={1} rotateOnHover={false} clickPulse={false} intro={!paused} paused={paused} /></div>
-}
 
 /** Attachment cards, with the suggestion chips above the rounded composer (+ · input · mic · Send / Stop). */
 function Composer({ chips }: { chips: string[] }) {

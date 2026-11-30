@@ -8,6 +8,8 @@ import './reactbits/reactbits.css'
 import './skills.css'
 import { Icon, Tip } from './ui'
 import { BrandLockup } from './BrandLockup'
+import { PaneGrip } from './PaneGrip'
+import { paneHeaderProps } from '../lib/paneSwap'
 import { WorkflowStepper } from './WorkflowStepper'
 import { appConfig, setQualityEngineer } from '../config/app.config'
 
@@ -20,12 +22,13 @@ export function TopBar() {
         <BrandLockup tag="Quality Reporting" />
       </div>
       <div className="topbar-right">
+        <span className="demo-chip">Demo - mock data, no backend</span>
         <button className="icon-btn" aria-pressed={theme === 'light'} onClick={() => setUi({ theme: theme === 'dark' ? 'light' : 'dark' })}
           aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`} title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}>
           <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
         </button>
         <ProfileMenu />
-        <button className="icon-btn assist-drawer-btn" onClick={() => setUi(s => ({ drawer: s.drawer === 'assistant' ? null : 'assistant' }))} aria-label="Open BuLLMaps Assistant" title="BuLLMaps Assistant"><Icon name="sparkle" /></button>
+        <button className="icon-btn assist-drawer-btn" onClick={() => setUi(s => ({ drawer: s.drawer === 'assistant' ? null : 'assistant' }))} aria-label="Open BuLLM Assistant" title="BuLLM Assistant"><Icon name="sparkle" /></button>
       </div>
     </header>
   )
@@ -46,8 +49,8 @@ function ProfileMenu() {
   const close = () => { setOpen(false); btn.current?.focus() }
   return (
     <div className="profile" ref={wrap} onKeyDown={e => { if (e.key === 'Escape' && open) close() }}>
-      <button ref={btn} className="icon-btn" aria-expanded={open} aria-controls="profile-menu" aria-label="Profile" title="Profile" onClick={() => setOpen(o => !o)}>
-        <Icon name="user" />
+      <button ref={btn} className="avatar" aria-expanded={open} aria-controls="profile-menu" aria-label="Profile" title="Profile" onClick={() => setOpen(o => !o)}>
+        {(email ?? 'P').slice(0, 1).toUpperCase()}
       </button>
       <div id="profile-menu" className="profile-menu" hidden={!open}>
         <p className="profile-who"><span className="muted xs">Signed in as</span><strong>{email ?? '—'}</strong></p>
@@ -93,9 +96,10 @@ export function SkillsRail() {
 
   return (
     <nav className="shell-pane navrail sk-rail" aria-labelledby="nav-title">
-      <header className="shell-head">
+      <header className="shell-head" {...paneHeaderProps}>
         <h2 id="nav-title">Quality workflow</h2>
         <span className="sk-head-actions">
+          <PaneGrip pane="rail" />
           <button className="icon-btn sm" onClick={toggleRail} aria-expanded aria-label="Collapse skills" title="Collapse"><Icon name="panel-left" size={14} /></button>
         </span>
       </header>

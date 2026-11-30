@@ -50,7 +50,7 @@
 .assist .as-sent-file { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); font-size: 12px; color: var(--text); }
 .assist .as-sent-file .icon { color: var(--accent); }
 .assist .as-arow { align-self: stretch; display: flex; align-items: flex-start; gap: 10px; }
-.assist .as-avatar { flex: none; width: 24px; height: 24px; border-radius: 50%; background: #008CA8; color: #fff; display: grid; place-items: center; font-size: 11.5px; font-weight: 700; margin-top: 1px; }
+.assist .as-avatar { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 11.5px; font-weight: 700; margin-top: 1px; }
 .assist .as-abody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .assist .as-arow .as-msg.as-bot { max-width: 100%; background: none; border: 0; border-radius: 0; padding: 0; font-size: 13.5px; }
 .assist .as-arow .as-msg.as-bot.as-fail { border-left: 3px solid var(--err); padding-left: 10px; }
@@ -142,6 +142,7 @@
   .as-dict-dot, .as-dictate.rec, .as-listen { animation: none; }
   .as-send, .as-composer:has(.as-dictate.rec) .as-send { transition: none; }
   .as-eq i { animation: none; } .as-eq i:nth-child(1), .as-eq i:nth-child(5) { transform: scaleY(.45); } .as-eq i:nth-child(2), .as-eq i:nth-child(4) { transform: scaleY(.8); }
+}
 
 /* Action-button tooltips (Tip in components/ui.tsx): above the button, right-aligned so it never leaves the screen. */
 .tip-wrap { position: relative; display: inline-flex; }
@@ -151,3 +152,14 @@
 .tip[hidden] { display: none; }
 .tip::after { content: ""; position: absolute; right: 16px; top: 100%; width: 8px; height: 8px; margin-top: -4px; transform: rotate(45deg);
   background: var(--surface-3); border-right: 1px solid var(--border-strong); border-bottom: 1px solid var(--border-strong); }
+
+/* Greeting: "BuLLM" in the accent, the tail in RFQ orange (30 Nov 2026, per user). */
+.as-hello .as-blue { color: var(--accent); }
+.as-hello .as-orange { color: #FF9800; }
+
+/* The BuLLM bull in the greeting: RFQ's float + blink (30 Nov 2026, per user). */
+.assist .as-bull { display: block; animation: as-bull-float 3s ease-in-out infinite; }
+.assist .as-bull img { width: 104px; height: 104px; object-fit: contain; display: block; transform-origin: 50% 60%; animation: as-bull-blink 4.6s ease-in-out infinite; }
+@keyframes as-bull-float { 0%, 100% { transform: translateY(5px); } 50% { transform: translateY(-5px); } }
+@keyframes as-bull-blink { 0%, 90%, 98%, 100% { transform: scaleY(1); } 94% { transform: scaleY(.85); } }
+@media (prefers-reduced-motion: reduce) { .assist .as-bull, .assist .as-bull img { animation: none; } }

@@ -10,14 +10,14 @@
   --text: #E6EDF7;
   --muted: #93A6C2;
   --faint: #6A7F9E;
-  --accent: #008CA8;
+  --accent: #5B83F2;
   --accent-ink: #FFFFFF;
-  --accent-soft: rgba(0, 140, 168, .16);
-  --hover: rgba(0, 140, 168, .07);
+  --accent-soft: rgba(91, 131, 242, .16);
+  --hover: rgba(91, 131, 242, .07);
   --ok: #4CC38A;      --ok-soft: rgba(76, 195, 138, .14);
   --warn: #F0B54B;    --warn-soft: rgba(240, 181, 75, .14);
   --err: #F2716E;     --err-soft: rgba(242, 113, 110, .14);
-  --info: #4DBFD6;    --info-soft: rgba(0, 140, 168, .14);
+  --info: #5B83F2;    --info-soft: rgba(91, 131, 242, .14);
   --shadow: 0 10px 30px rgba(0, 0, 0, .35);
   --focus: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
   /* tracker */
@@ -36,14 +36,14 @@
   --text: #0F1B2D;
   --muted: #55667F;
   --faint: #7B8BA3;
-  --accent: #008CA8;
+  --accent: #006C99;
   --accent-ink: #FFFFFF;
-  --accent-soft: rgba(0, 140, 168, .12);
-  --hover: rgba(0, 140, 168, .05);
+  --accent-soft: rgba(0, 108, 153, .12);
+  --hover: rgba(0, 108, 153, .05);
   --ok: #18804F;      --ok-soft: rgba(24, 128, 79, .1);
   --warn: #9A6200;    --warn-soft: rgba(196, 128, 0, .12);
   --err: #C23A37;     --err-soft: rgba(194, 58, 55, .1);
-  --info: #008CA8;    --info-soft: rgba(0, 140, 168, .1);
+  --info: #006C99;    --info-soft: rgba(0, 108, 153, .1);
   --shadow: 0 10px 30px rgba(15, 27, 45, .12);
   --task: #4338CA; --task-bg: rgba(79, 70, 229, .08); --task-border: rgba(79, 70, 229, .35); --task-num: #4F46E5;
   --subtask: #0E7490; --subtask-bg: rgba(8, 145, 178, .08); --subtask-border: rgba(8, 145, 178, .4);
@@ -163,6 +163,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .icon-btn:hover { border-color: var(--border-strong); }
 .icon-btn.sm { width: 24px; height: 24px; border-radius: 6px; }
 .icon-btn:disabled { opacity: .45; cursor: not-allowed; }
+/* Top-bar chips and the profile avatar (RFQ_automation's top bar, 30 Nov 2026, per user). */
+.demo-chip { font-size: 12px; font-weight: 600; color: var(--muted); border: 1px solid var(--border-strong); background: var(--surface-2); border-radius: 999px; padding: 4px 12px; white-space: nowrap; }
+@media (max-width: 1100px) { .demo-chip { display: none; } }
+.avatar { width: 32px; height: 32px; border-radius: 50%; border: 0; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-size: 13px; font-weight: 700; cursor: pointer; }
+:root[data-theme="dark"] .avatar { background: var(--accent); color: #fff; }
 
 /* ===== Progress tracker (manual, 4 stages x 4 screens) ======================== */
 .chip.current { background: color-mix(in srgb, var(--subtask) 18%, var(--surface)); border-color: var(--subtask); font-weight: 600; }
@@ -1057,10 +1062,10 @@ body { transition: background-color .4s ease, color .4s ease; }
 /* ===== BAM action button + 4-stage stepper (glass; fill = FDE blue / Staging orange; blue = focus and current-stage halo) ===== */
 :root, :root[data-theme="dark"] {
   /* Fill follows the FDE/Staging palette: FDE = blue (white ink, 5.1:1), Staging = orange (below). */
-  --bam-fill: #008CA8; --bam-fill-hi: #1AA3C0; --bam-fill-lo: #00758C; --bam-fill-press: #00657A;
+  --bam-fill: #5B83F2; --bam-fill-hi: #7B9AF5; --bam-fill-lo: #4467D6; --bam-fill-press: #3B5AC4;
   --bam-ink: #FFFFFF;
-  --bam-fill-text: #5CCBE0;
-  --bam-focus: #1AA3C0;
+  --bam-fill-text: #A9BDF9;
+  --bam-focus: #5B83F2;
   --bam-glass: rgba(22, 36, 60, .72); --bam-glass-solid: #15243D; --bam-glass-border: rgba(160, 185, 230, .16);
   --bam-line: #344A6C;
   --bam-success: linear-gradient(180deg, #34435C, #222F45); --bam-success-border: rgba(180, 200, 235, .28);
@@ -1068,8 +1073,9 @@ body { transition: background-color .4s ease, color .4s ease; }
   --bam-shadow: 0 4px 14px rgba(0, 0, 0, .28);
 }
 :root[data-theme="light"] {
-  --bam-fill-text: #00758C;
-  --bam-focus: #008CA8;
+  --bam-fill: #006C99; --bam-fill-hi: #1A85B5; --bam-fill-lo: #00567A; --bam-fill-press: #004A69;
+  --bam-fill-text: #006C99;
+  --bam-focus: #006C99;
   --bam-glass: rgba(255, 255, 255, .82); --bam-glass-solid: #FFFFFF; --bam-glass-border: rgba(15, 27, 45, .07);
   --bam-line: #D3DCEA;
   --bam-success: linear-gradient(180deg, #FFFFFF, #F1F4F9); --bam-success-border: rgba(15, 27, 45, .08);
