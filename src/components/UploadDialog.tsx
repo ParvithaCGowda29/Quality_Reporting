@@ -1,73 +1,113 @@
-// Add files popup: an Uppy Dashboard in our own modal, with Choose folder / Bulk upload / Zip upload tabs.
-// No upload endpoint is connected (no tus/XHR plugin installed), so files are only collected in the browser: the footer
-// says so and nothing is shown as "uploaded". Email inbox and SharePoint watch are shown disabled (not built yet).
-import { useEffect, useRef, useState } from 'react'
+// Add files: RFQ's exact pattern (30 Nov, her call) - button with chromatic sheen until the first
+// file lands, menu (Choose folder / Bulk upload / Zip upload), drag-drop modal, picked files listed
+// with scanning -> scanned status, then Start ingestion. Uppy manages the picked files (same as
+// RFQ). Nothing is uploaded anywhere: there is no backend in this demo build, so the scan marks
+// are simulated intake statuses, not a real antivirus scan.
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import Uppy from '@uppy/core'
-import Dashboard from '@uppy/react/dashboard'
 import { useUppyState } from '@uppy/react'
-import '@uppy/core/css/style.min.css'
-import '@uppy/dashboard/css/style.min.css'
-import { useUi } from '../lib/store'
 import { Icon } from './ui'
 import './upload.css'
 
-export const uppy = new Uppy({ autoProceed: false })
+export const SUPPORTED_UPLOAD_TYPES = ['.pdf', '.docx', '.xlsx', '.pptx', '.txt', '.png', '.zip']
+const MAX_UPLOAD_FILES = 20
+
+export const uppy = new Uppy({
+  id: 'qr-intake',
+  autoProceed: false,
+  restrictions: { maxNumberOfFiles: MAX_UPLOAD_FILES, allowedFileTypes: SUPPORTED_UPLOAD_TYPES },
+})
+
+type FStatus = 'scanning' | 'scanned'
+let statuses = new Map<string, FStatus>()
+const listeners = new Set<() => void>()
+const emit = () => listeners.forEach(f => f())
+const subscribe = (cb: () => void) => { listeners.add(cb); return () => { listeners.delete(cb) } }
+
+uppy.on('file-added', f => {
+  const name = f.name || 'file'
+  statuses = new Map(statuses).set(name, 'scanning'); emit()
+  setTimeout(() => { statuses = new Map(statuses).set(name, 'scanned'); emit() }, 800 + Math.random() * 900)
+})
+
 export const useFileCount = () => useUppyState(uppy, s => Object.keys(s.files).length)
 
-const TABS = [
-  { id: 'folder', label: 'Choose folder', icon: 'folder', select: 'folders' as const, drop: 'Drop a folder here or %{browseFolders}' },
-  { id: 'bulk', label: 'Bulk upload', icon: 'files', select: 'files' as const, drop: 'Drop files here or %{browseFiles}' },
-  { id: 'zip', label: 'Zip upload', icon: 'zip', select: 'files' as const, drop: 'Drop a .zip here or %{browseFiles}' },
-]
+export const useAddedFiles = () => {
+  useSyncExternalStore(subscribe, () => statuses)
+  return useUppyState(uppy, s =>
+    Object.values(s.files).map(f => ({
+      name: f.name ?? 'file',
+      ext: (f.extension ?? 'file').toUpperCase(),
+      status: statuses.get(f.name ?? '') ?? ('scanning' as FStatus),
+    })))
+}
 
-export function UploadDialog({ onClose }: { onClose: () => void }) {
-  const theme = useUi(s => s.theme)
-  const [tab, setTab] = useState(0)
-  const n = useFileCount()
-  const box = useRef<HTMLDivElement>(null)
-  const t = TABS[tab]
+type UpMode = 'folder' | 'files' | 'zip'
 
+export function AddFilesMenu() {
+  const [open, setOpen] = useState(false)
+  const [modal, setModal] = useState<UpMode | null>(null)
+  const [dropOver, setDropOver] = useState(false)
+  const files = useFileCount()
+  const wrap = useRef<HTMLDivElement>(null)
+  const folderPick = useRef<HTMLInputElement>(null)
+  const bulkPick = useRef<HTMLInputElement>(null)
+  const zipPick = useRef<HTMLInputElement>(null)
   useEffect(() => {
-    uppy.setOptions({ restrictions: t.id === 'zip' ? { allowedFileTypes: ['.zip'], maxNumberOfFiles: 1 } : {} })
-  }, [t.id])
-  useEffect(() => {
-    const from = document.activeElement as HTMLElement | null
-    box.current?.focus()
-    return () => from?.focus?.()
-  }, [])
-
-  return createPortal(
-    <div className="up-back" onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}>
-      <div ref={box} className="up-dialog" role="dialog" aria-modal="true" aria-labelledby="up-title" tabIndex={-1}
-        onKeyDown={e => { if (e.key === 'Escape') onClose() }}>
-        <header className="up-head">
-          <h2 id="up-title">Add files</h2>
-          <button type="button" className="icon-btn sm" onClick={onClose} aria-label="Close"><Icon name="x" size={14} /></button>
-        </header>
-        <div className="up-tabs" role="tablist" aria-label="How to add files">
-          {TABS.map((x, i) => (
-            <button key={x.id} type="button" role="tab" aria-selected={tab === i} className={`up-tab${tab === i ? ' on' : ''}`} onClick={() => setTab(i)}>
-              <Icon name={x.icon} size={14} />{x.label}
-            </button>
-          ))}
-        </div>
-        <div className="up-dash">
-          <Dashboard uppy={uppy} width="100%" height={300} theme={theme} hideUploadButton disableStatusBar proudlyDisplayPoweredByUppy={false}
-            fileManagerSelectionType={t.select} showRemoveButtonAfterComplete note="Drawings, SOPs, client emails, Excel - any project document"
-            locale={{ strings: { dropPasteFolders: TABS[0].drop, dropPasteFiles: t.drop, dropPasteBoth: t.drop } }} />
-        </div>
-        <div className="up-pull">
-          <span>Pull from</span>
-          <button type="button" disabled title="Coming soon"><Icon name="note" size={13} />Email inbox</button>
-          <button type="button" disabled title="Coming soon"><Icon name="folder" size={13} />SharePoint watch</button>
-        </div>
-        <footer className="up-foot">
-          <span className="up-count" aria-live="polite">{n ? `${n} file${n === 1 ? '' : 's'} selected · not uploaded yet (no storage connected)` : 'No files selected'}</span>
-          <button type="button" className="up-done" disabled={!n} onClick={onClose}>Done ({n} file{n === 1 ? '' : 's'})</button>
-        </footer>
+    if (!open) return
+    const onDown = (e: MouseEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false) }
+    document.addEventListener('mousedown', onDown)
+    return () => document.removeEventListener('mousedown', onDown)
+  }, [open])
+  const addPicked = (list: FileList | File[] | null) => {
+    setOpen(false); setModal(null); setDropOver(false)
+    if (!list || !list.length) return
+    Array.from(list).forEach(f => {
+      try { uppy.addFile({ name: f.name, type: f.type, data: f, source: 'AddFilesMenu' }) }
+      catch { /* duplicate name or outside restrictions */ }
+    })
+  }
+  return (
+    <div ref={wrap} className={'af-wrap' + (open ? ' open' : '')}>
+      <button type="button" className={'af-btn' + (files === 0 ? ' af-chromatic' : '')} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Icon name="plus" size={14} /> Add files{files ? ` (${files})` : ''}
+      </button>
+      <div className="af-menu" role="menu" aria-label="Add files">
+        <button type="button" role="menuitem" className="af-item" onClick={() => { setOpen(false); setModal('folder') }}><Icon name="tb-folder" size={16} /> Choose folder</button>
+        <button type="button" role="menuitem" className="af-item" onClick={() => { setOpen(false); setModal('files') }}><Icon name="tb-files" size={16} /> Bulk upload</button>
+        <button type="button" role="menuitem" className="af-item" onClick={() => { setOpen(false); setModal('zip') }}><Icon name="tb-file-zip" size={16} /> Upload zip</button>
       </div>
-    </div>,
-    document.body,
+      <input ref={folderPick} type="file" multiple hidden {...({ webkitdirectory: '' } as object)} onChange={e => { addPicked(e.target.files); e.target.value = '' }} />
+      <input ref={bulkPick} type="file" multiple hidden onChange={e => { addPicked(e.target.files); e.target.value = '' }} />
+      <input ref={zipPick} type="file" accept=".zip,application/zip" hidden onChange={e => { addPicked(e.target.files); e.target.value = '' }} />
+      {modal && createPortal(
+        <div className="up-veil" onClick={() => { setModal(null); setDropOver(false) }}>
+          <div className="up-modal" role="dialog" aria-label="Add files" onClick={e => e.stopPropagation()}>
+            <div className="up-head">
+              <h2>{modal === 'folder' ? 'Choose folder' : modal === 'zip' ? 'Upload zip' : 'Bulk upload'}</h2>
+              <button type="button" className="icon-btn sm" onClick={() => setModal(null)} aria-label="Close add files"><Icon name="x" size={14} /></button>
+            </div>
+            <div
+              className={'up-drop' + (dropOver ? ' over' : '')}
+              onDragOver={e => { e.preventDefault(); setDropOver(true) }}
+              onDragLeave={() => setDropOver(false)}
+              onDrop={e => {
+                e.preventDefault()
+                const dropped = Array.from(e.dataTransfer.files)
+                addPicked(modal === 'zip' ? dropped.filter(f => /\.zip$/i.test(f.name)) : dropped)
+              }}
+            >
+              <Icon name="tb-files" size={22} />
+              <span>Drag and drop {modal === 'zip' ? 'a zip file' : 'files'} here</span>
+              <span className="up-or">or</span>
+              <button type="button" className="up-browse" onClick={() => (modal === 'folder' ? folderPick : modal === 'zip' ? zipPick : bulkPick).current?.click()}>
+                {modal === 'folder' ? 'Browse folders' : 'Browse files'}
+              </button>
+            </div>
+            <p className="up-types">Allowed file types: {modal === 'zip' ? '.zip' : SUPPORTED_UPLOAD_TYPES.join(', ')}</p>
+          </div>
+        </div>, document.body)}
+    </div>
   )
 }

@@ -1,25 +1,44 @@
-/* Add files popup (UploadDialog.tsx). Theme tokens only; Uppy's own dashboard follows data-uppy-theme. */
-.up-back { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 16px; background: rgba(8, 14, 26, .55); }
-.up-dialog { width: min(560px, 100%); max-height: 100%; overflow: auto; display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); box-shadow: var(--shadow); outline: none; }
-.up-head { display: flex; align-items: center; justify-content: space-between; }
-.up-head h2 { margin: 0; font-size: 15px; }
-.up-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); }
-.up-tab { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; margin-bottom: -1px; }
-.up-tab.on { color: var(--accent); border-bottom-color: var(--accent); }
-.up-tab:hover { color: var(--text); }
-.up-tab:focus-visible, .up-done:focus-visible, .up-pull button:focus-visible { outline: none; box-shadow: var(--focus); }
-.up-dash .uppy-Dashboard-inner { background: var(--surface-2); border-color: var(--border); border-radius: 12px; }
-.up-dash .uppy-Dashboard-dropFilesHereHint { border-color: var(--border-strong); }
-.up-pull { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
-.up-pull button { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--muted); font: inherit; font-size: 12px; opacity: .6; cursor: not-allowed; }
-.up-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.up-count { font-size: 12px; color: var(--muted); }
-.up-done { height: 32px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
-.up-done:disabled { background: var(--surface-3); color: var(--faint); cursor: not-allowed; }
+/* Add files: RFQ's exact pattern (30 Nov). */
 
-/* "+ Add files" pill above the stepper. */
-.qw-add { flex: none; margin: 10px 10px 4px; }
-.qw-add-btn { width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; height: 36px; border: 1.5px dashed var(--accent); border-radius: 999px; background: var(--accent-soft); color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
-.qw-add-btn:hover { background: var(--hover); }
-.qw-add-btn:focus-visible { outline: none; box-shadow: var(--focus); }
-.qw-add p { margin: 5px 4px 0; font-size: 11px; line-height: 1.35; text-align: center; color: var(--muted); }
+.af-wrap { position:relative; }
+.af-btn { width:100%; display:flex; align-items:center; justify-content:center; gap:8px; height:38px; border:1.5px solid var(--accent-soft); border-radius:8px; background:var(--surface); color:var(--accent); font-size:14px; font-weight:600; cursor:pointer; }
+.af-btn:hover { background:var(--accent-soft); }
+.af-chromatic, .af-btn.af-chromatic:hover { border-color:transparent; color:#fff;
+  background:linear-gradient(115deg,#007BFF 0%,#0D7A7F 22%,#00D4B8 42%,#007BFF 62%,#0D7A7F 82%,#00D4B8 100%);
+  background-size:300% 100%; animation:afsheen 2.6s linear infinite; }
+@keyframes afsheen { 0% { background-position:100% 0; } 100% { background-position:0% 0; } }
+@media (prefers-reduced-motion: reduce) { .af-chromatic { animation:none; } }
+.af-menu { display:none; position:absolute; left:0; right:0; top:calc(100% + 4px); z-index:40; flex-direction:column; padding:4px; border:1px solid var(--border-strong); border-radius:10px; background:var(--surface); box-shadow:var(--shadow); }
+.af-wrap.open .af-menu { display:flex; }
+.af-item { display:flex; align-items:center; gap:10px; min-height:40px; padding:0 10px; border:0; border-radius:8px; background:none; color:var(--text); font-size:14px; text-align:left; cursor:pointer; }
+.af-item svg { color:var(--muted); flex:none; }
+.af-item:hover { background:var(--accent-soft); }
+
+.up-veil { position:fixed; inset:0; background:rgba(15,27,45,.45); display:flex; align-items:center; justify-content:center; z-index:60; padding:20px; }
+.up-modal { width:min(480px, 100%); background:var(--surface); border:1px solid var(--border-strong); border-radius:12px; padding:14px 16px 16px; box-shadow:var(--shadow); }
+.up-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+.up-head h2 { margin:0; font-size:15px; font-weight:600; color:var(--text); }
+.icon-btn { display:inline-flex; align-items:center; justify-content:center; border:0; background:none; color:var(--muted); border-radius:6px; cursor:pointer; padding:4px; }
+.icon-btn:hover { background:var(--accent-soft); color:var(--text); }
+.up-drop { border:1.5px dashed var(--border-strong); border-radius:12px; padding:26px 16px; display:flex; flex-direction:column; align-items:center; gap:8px; color:var(--muted); font-size:13px; text-align:center; }
+.up-drop.over { border-color:var(--accent); background:var(--accent-soft); color:var(--accent); }
+.up-or { font-size:11px; color:var(--muted); }
+.up-browse { border:1px solid var(--border-strong); background:var(--surface); color:var(--text); border-radius:8px; padding:6px 14px; font-size:13px; font-weight:600; cursor:pointer; }
+.up-browse:hover { background:var(--accent-soft); border-color:var(--accent-soft); color:var(--accent); }
+.up-types { font-size:12px; color:var(--muted); margin:10px 0 0; }
+
+/* Uploaded files card + Start ingestion (RFQ Output panel pattern). */
+.rw-main:has(> .actionbar) { flex-direction:column; }
+.ocard { background:var(--surface); border:1px solid var(--border-strong); border-radius:12px; padding:12px 14px; margin:12px 12px 0; }
+.ocard h3 { margin:0 0 6px; font-size:13px; font-weight:600; color:var(--text); display:flex; align-items:center; gap:6px; }
+.ocard h3 svg { color:var(--accent); }
+.orow { display:flex; align-items:center; gap:8px; padding:6px 0; border-top:1px solid var(--border-strong); font-size:12px; }
+.orow:first-of-type { border-top:0; }
+.orow svg { color:var(--muted); flex:none; }
+.orow .n { flex:1; font-weight:600; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.orow .m { color:var(--muted); flex-shrink:0; font-size:12px; }
+.orow .m.ok { color:var(--ok); display:inline-flex; align-items:center; }
+.actionbar { padding:0 12px 12px; flex-shrink:0; }
+.actionbar .hk { font-size:12px; color:var(--muted); display:flex; gap:6px; align-items:center; margin-bottom:8px; }
+.abtn { width:100%; height:40px; border:0; border-radius:999px; background:var(--accent); color:var(--accent-ink); font-size:14px; font-weight:600; display:flex; align-items:center; justify-content:center; gap:8px; cursor:pointer; }
+.abtn:hover { filter:brightness(1.05); }

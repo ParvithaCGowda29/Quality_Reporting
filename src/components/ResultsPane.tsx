@@ -9,10 +9,11 @@ import './results.css'
 import { Icon } from './ui'
 import { useUi } from '../lib/store'
 import { at, type Task } from '../skills/router.ts'
-import { approve, cancel, useTask } from '../skills/task'
+import { approve, cancel, startRun, useTask } from '../skills/task'
 import { SKILLS } from '../skills/skills.config.ts'
 import { RUNS } from '../skills/output.config.ts'
 import { OutputRun } from './OutputPane'
+import { useAddedFiles } from './UploadDialog'
 
 // Shiny Text parses colour strings (CSS vars do not parse): text token with a soft accent sheen, per theme.
 const SHINE = { light: { color: '#0F1B2D', shine: '#006C99' }, dark: { color: '#E6EDF7', shine: '#5B83F2' } }
@@ -31,6 +32,34 @@ function Waiting({ leaving }: { leaving?: boolean }) {
   )
 }
 
+// Before any task: the added files (scanning -> scanned, RFQ's pattern), then Start ingestion once all scanned.
+function IdlePane() {
+  const files = useAddedFiles()
+  return (
+    <div className="rw-main">
+      {files.length > 0 && (
+        <div className="ocard">
+          <h3><Icon name="tb-files" size={15} />Uploaded files</h3>
+          {files.map(f => (
+            <div className="orow" key={f.name}><Icon name="tb-file-text" size={14} /><span className="n">{f.name}</span>
+              {f.status === 'scanned'
+                ? <span className="m ok" title="Scanned" role="img" aria-label="Scanned"><Icon name="check" size={15} /></span>
+                : <span className="m">Scanning...</span>}
+            </div>
+          ))}
+        </div>
+      )}
+      <Waiting />
+      {files.length > 0 && files.every(f => f.status === 'scanned') && (
+        <div className="actionbar">
+          <div className="hk">Files scanned. Data Intake is ready.</div>
+          <button type="button" className="abtn" onClick={() => startRun(0)} title="Start Data Intake on the uploaded files"><Icon name="bolt" size={16} /> Start ingestion</button>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function ResultsPane() {
   const task = useTask(s => s.task)
   const run = useTask(s => s.run)
@@ -42,7 +71,7 @@ export function ResultsPane() {
   useEffect(() => { if (!leaving) return; const t = setTimeout(() => setLeaving(false), 450); return () => clearTimeout(t) }, [leaving])
   // A skill run owns the pane: status + documents per sub-skill, Approve on human-guided steps.
   if (run && RUNS[SKILLS[run.skill]?.id]) return <div className="rw-main"><OutputRun /></div>
-  if (!shown) return <div className="rw-main"><Waiting /></div>
+  if (!shown) return <IdlePane />
   return (
     <div className="rw-main">
       {leaving && <Waiting leaving />}
