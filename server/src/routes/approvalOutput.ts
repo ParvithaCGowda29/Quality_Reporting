@@ -79,6 +79,31 @@ output.post('/:projectId/export/:kind', async (req, res, next) => {
   } catch (e) { next(e) }
 })
 
+// Unapproved draft as a real file (xlsx / docx) marked DRAFT: not a release - no revision, no audit "released" entry,
+// and the approval gate on /export is untouched.
+output.get('/:projectId/draft/:kind', async (req, res, next) => {
+  try {
+    const projectId = req.params.projectId
+    const kind = req.params.kind as Revision['kind']
+    if (!['pfd', 'pfmea', 'control-plan', '8d'].includes(kind)) return res.status(400).json({ error: 'kind must be pfd | pfmea | control-plan | 8d' })
+    const project = db.get<Project>('projects', projectId)
+    if (!project) return res.status(404).json({ error: 'project not found' })
+    const outDir = path.join(config.dataDir, 'exports', projectId, 'drafts')
+    fs.mkdirSync(outDir, { recursive: true })
+    const base = `${kind}-${project.partNumber}-DRAFT-not-approved`
+    let filePath = ''
+    if (kind === 'pfd') { filePath = path.join(outDir, `${base}.xlsx`); await exportPfdXlsx(project, orderedOperations(projectId), 0, filePath) }
+    if (kind === 'pfmea') { filePath = path.join(outDir, `${base}.xlsx`); await exportPfmeaXlsx(project, db.where<FmeaRow>('fmeaRows', r => r.projectId === projectId), 0, filePath) }
+    if (kind === 'control-plan') { filePath = path.join(outDir, `${base}.xlsx`); await exportCpXlsx(project, db.where<ControlPlanRow>('cpRows', r => r.projectId === projectId), 0, filePath) }
+    if (kind === '8d') {
+      const ed = db.where<EightD>('eightDs', e => e.projectId === projectId).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
+      if (!ed) return res.status(409).json({ error: 'No 8D exists for this project' })
+      filePath = path.join(outDir, `${base}.docx`); await export8dDocx(project, ed, 0, filePath)
+    }
+    res.download(filePath)
+  } catch (e) { next(e) }
+})
+
 output.get('/:projectId/download/:revId', (req, res) => {
   const rev = db.get<Revision>('revisions', req.params.revId)
   if (!rev || rev.projectId !== req.params.projectId || !rev.filePath) return res.status(404).json({ error: 'revision not found' })

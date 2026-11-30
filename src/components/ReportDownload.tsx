@@ -2,6 +2,14 @@ import { useState } from 'react'
 import { api } from '../api/client'
 import { download, type ArtifactKind } from '../skills/actions'
 import { Icon } from './ui'
+import pfdTpl from '../assets/templates/pfd.xlsx?url'
+import pfmeaTpl from '../assets/templates/pfmea.xlsx?url'
+import cpTpl from '../assets/templates/control-plan.xlsx?url'
+import eightDTpl from '../assets/templates/8d.xlsx?url'
+
+/** Masked copies of the real Innotech PFD / PFMEA / Control Plan workbooks (client, part, people and doc numbers replaced),
+ * so the demo sample has the real report layout. same for the 8D action report. */
+const TEMPLATE: Partial<Record<ArtifactKind, string>> = { pfd: pfdTpl, pfmea: pfmeaTpl, 'control-plan': cpTpl, '8d': eightDTpl }
 
 /** One report = one file. Approved drafts download the real backend export (xlsx / docx, release-stamped); an unapproved
  * draft downloads the rows the UI is showing as a CSV marked DRAFT, so the QE approval gate is never bypassed for the released file. */
@@ -27,12 +35,17 @@ export async function downloadReport(pid: string | undefined, kind: ArtifactKind
       if (!/approv/i.test(e.message)) throw e
       const rows = await draftRows(pid, kind)
       if (rows.length) {
-        downloadCsv(`${kind}_DRAFT_not-approved.csv`, rows)
-        return `${label} DRAFT downloaded (CSV, not QE-approved). Approve it in Human Approval for the released file.`
+        download(`/api/output/${pid}/draft/${kind}`)
+        return `${label} DRAFT downloaded (${kind === '8d' ? 'docx' : 'xlsx'} marked DRAFT, not QE-approved). Approve it in Human Approval for the released file.`
       }
     }
   }
   // Nothing generated in the backend: the demo run's on-screen sample is the only content there is.
+  const tpl = TEMPLATE[kind]
+  if (tpl) {
+    const a = document.createElement('a'); a.href = tpl; a.download = `${kind}_SAMPLE_demo.xlsx`; a.click()
+    return `${label} sample downloaded (xlsx demo template in the real report layout, client and part names masked; not a generated report).`
+  }
   const rows = sample?.() ?? []
   if (!rows.length) throw new Error(`No ${label} generated yet.`)
   downloadCsv(`${kind}_SAMPLE_demo.csv`, rows)
