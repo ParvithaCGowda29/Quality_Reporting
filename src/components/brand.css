@@ -2,6 +2,10 @@
    `--bl` is the wordmark size; the tag is em of it. "LLMaps" is the logo blue, lighter in dark mode. */
 .brand-lockup { --bl: 28px; display: inline-flex; align-items: center; gap: .4em; font-size: var(--bl); line-height: 1; }
 .brand-lockup .brand-logo { display: block; height: 2.2em; width: auto; border-radius: 8px; background: #fff; } /* exact artwork incl. tagline; white tile keeps it legible in dark theme */
+/* Dark theme: transparent-background artwork, no white tile (her call, 30 Nov). Light theme untouched. */
+.brand-lockup .brand-logo-dark { display: none; }
+:root:not([data-theme="light"]) .brand-lockup .brand-logo { display: none; }
+:root:not([data-theme="light"]) .brand-lockup .brand-logo-dark { display: block; height: 2.2em; width: auto; border-radius: 8px; background: transparent; }
 .brand-lockup .brand-mark { font-size: 1em; font-weight: 800; letter-spacing: -.01em; line-height: 1; white-space: nowrap; color: var(--text); }
 .brand-lockup .brand-bu { color: #FF9800; }
 .brand-lockup .brand-llm { color: #006C99; }
