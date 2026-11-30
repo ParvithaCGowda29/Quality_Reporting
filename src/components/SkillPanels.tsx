@@ -84,10 +84,45 @@ function IntakePanel({ pid }: { pid: string }) {
   </>
 }
 
+/** One report = one file. Approved drafts download the real backend export (xlsx / docx, release-stamped); an unapproved
+ * draft downloads the rows the UI is showing as a CSV marked DRAFT, so the QE approval gate is never bypassed for the released file. */
+const KIND_LABEL: Record<ArtifactKind, string> = { pfd: 'PFD', pfmea: 'PFMEA', 'control-plan': 'Control Plan', '8d': '8D report' }
+const draftRows = (pid: string, kind: ArtifactKind): Promise<any[]> =>
+  kind === 'pfd' ? api.operations(pid) : kind === 'pfmea' ? api.pfmeaRows(pid) : kind === 'control-plan' ? api.cpRows(pid) : api.list8d(pid)
+const csvCell = (v: unknown) => { const t = v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t }
+function downloadCsv(name: string, rows: any[]) {
+  const cols = [...new Set(rows.flatMap(r => Object.keys(r)))].filter(k => k !== 'id' && k !== 'projectId')
+  const body = [cols.join(','), ...rows.map(r => cols.map(c => csvCell(r[c])).join(','))].join('\n')
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + body], { type: 'text/csv;charset=utf-8' })); a.download = name; a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}
+async function downloadReport(pid: string, kind: ArtifactKind): Promise<string> {
+  try {
+    const r = await api.exportDoc(pid, kind)
+    download(r.download)
+    return `${KIND_LABEL[kind]} rev ${r.revision.revNo} (approved) downloaded.`
+  } catch (e: any) {
+    if (!/approv/i.test(e.message)) throw e
+    const rows = await draftRows(pid, kind)
+    if (!rows.length) throw new Error(`No ${KIND_LABEL[kind]} generated yet.`)
+    downloadCsv(`${kind}_DRAFT_not-approved.csv`, rows)
+    return `${KIND_LABEL[kind]} DRAFT downloaded (CSV, not QE-approved). Approve it in Human Approval for the released file.`
+  }
+}
+function DownloadButton({ pid, kind, onDone, onError }: { pid: string; kind: ArtifactKind; onDone?: (m: string) => void; onError?: (m: string) => void }) {
+  const [busy, setBusy] = useState(false)
+  return <button className="btn btn-secondary sm" disabled={busy} aria-label={`Download ${KIND_LABEL[kind]}`} onClick={async () => {
+    setBusy(true); onError?.('')
+    try { onDone?.(await downloadReport(pid, kind)) } catch (e: any) { onError?.(e.message) } finally { setBusy(false) }
+  }}><Icon name="download" size={13} />Download</button>
+}
+
 const OP_CLASSES = ['process', 'transit', 'inspection', 'delay', 'storage']
 function PfdPanel({ pid }: { pid: string }) {
   const ops = useLoad(api.operations, pid)
   const act = useAct()
+  const [dlErr, setDlErr] = useState('')
   const [desc, setDesc] = useState(''), [cls, setCls] = useState(''), [machine, setMachine] = useState('')
   const add = (e: FormEvent) => {
     e.preventDefault()
@@ -95,8 +130,8 @@ function PfdPanel({ pid }: { pid: string }) {
     void act.run(async () => { await api.addOperation(pid, { description: desc.trim(), ...(cls && { classification: cls }), ...(machine.trim() && { machine: machine.trim() }) }); setDesc(''); setMachine('') })
   }
   return <>
-    <Card title={`PFD operations${ops.data ? ` · ${ops.data.length}` : ''}`}>
-      <Err msg={ops.error} />
+    <Card title={`PFD operations${ops.data ? ` · ${ops.data.length}` : ''}`} right={!!ops.data?.length && <DownloadButton pid={pid} kind="pfd" onError={setDlErr} />}>
+      <Err msg={ops.error || dlErr} />
       {ops.data?.length ? (
         <table className="table"><thead><tr><th>Op</th><th>Description</th><th>Class</th><th>Machine</th></tr></thead>
           <tbody>{ops.data.map(o => <tr key={o.id}><td>{o.opNo}</td><td>{o.description}</td><td>{o.classification}</td><td>{o.machine ?? ''}</td></tr>)}</tbody></table>
@@ -140,6 +175,7 @@ function PfmeaPanel({ pid }: { pid: string }) {
   const iatf = useLoad(api.iatfCheck, pid)
   const notes = useTask(s => s.pfmeaNotes)
   const act = useAct()
+  const [dlErr, setDlErr] = useState('')
   const n = rows.data?.length ?? 0
   const draft = () => act.run(async () => { const d = await api.draftPfmea(pid); setPfmeaNotes({ iatfFindings: d.iatfFindings, warnings: d.warnings, llmNote: d.llmNote }) })
   const rate = (row: any, field: string, value: unknown) => act.run(async () => {
@@ -148,8 +184,8 @@ function PfmeaPanel({ pid }: { pid: string }) {
   })
   return <>
     <Card title={`PFMEA${n ? ` · ${n} rows · ${rows.data!.filter(r => r.ap === 'H').length} H-AP` : ''}`}
-      right={!n && rows.data && <button className="btn btn-primary sm" disabled={act.busy} onClick={draft}><Icon name="sparkle" size={13} />{act.busy ? 'Drafting…' : 'Draft PFMEA'}</button>}>
-      <Err msg={rows.error || act.error} />
+      right={!n && rows.data ? <button className="btn btn-primary sm" disabled={act.busy} onClick={draft}><Icon name="sparkle" size={13} />{act.busy ? 'Drafting…' : 'Draft PFMEA'}</button> : n > 0 && <DownloadButton pid={pid} kind="pfmea" onError={setDlErr} />}>
+      <Err msg={rows.error || act.error || dlErr} />
       {n ? <>
         <p className="rs-note">S, O and D come from the cross-functional team: click a cell to rate (1-10). RPN and AIAG-VDA Action Priority recompute on save.</p>
         <Grid rows={rows.data!} cols={PFMEA_COLS} onEdit={rate} />
@@ -178,11 +214,12 @@ function CpPanel({ pid }: { pid: string }) {
   const rows = useLoad(api.cpRows, pid)
   const issues = useLoad(api.consistency, pid)
   const act = useAct()
+  const [dlErr, setDlErr] = useState('')
   const n = rows.data?.length ?? 0
   return <>
     <Card title={`Control Plan${n ? ` · ${n} rows` : ''}`}
-      right={!n && rows.data && <button className="btn btn-primary sm" disabled={act.busy} onClick={() => act.run(() => api.draftControlPlan(pid))}><Icon name="sparkle" size={13} />{act.busy ? 'Drafting…' : 'Draft Control Plan'}</button>}>
-      <Err msg={rows.error || act.error} />
+      right={!n && rows.data ? <button className="btn btn-primary sm" disabled={act.busy} onClick={() => act.run(() => api.draftControlPlan(pid))}><Icon name="sparkle" size={13} />{act.busy ? 'Drafting…' : 'Draft Control Plan'}</button> : n > 0 && <DownloadButton pid={pid} kind="control-plan" onError={setDlErr} />}>
+      <Err msg={rows.error || act.error || dlErr} />
       {n ? <Grid rows={rows.data!} cols={CP_COLS} onEdit={(r: any, f, v) => act.run(() => api.patchCpRow(r.id, { [f]: v }))} />
         : <Empty>No Control Plan yet. Drafting maps every PFMEA failure mode and PFD step to a row, with reaction plans.</Empty>}
     </Card>
@@ -196,6 +233,7 @@ function CpPanel({ pid }: { pid: string }) {
 function EightDPanel({ pid }: { pid: string }) {
   const list = useLoad(api.list8d, pid)
   const open = useAct(), rc = useAct()
+  const [dlErr, setDlErr] = useState('')
   const [f, setF] = useState({ complaintRef: '', what: '', where: '', when: '', howMany: '', team: '' })
   const [whys, setWhys] = useState(['', '', '', '', ''])
   const [root, setRoot] = useState('')
@@ -208,7 +246,8 @@ function EightDPanel({ pid }: { pid: string }) {
   }
   const setCause = (e: FormEvent) => { e.preventDefault(); void rc.run(() => api.setRootCause(latest.id, { whys: whys.map(w => w.trim()).filter(Boolean), rootCause: root.trim() })) }
   return <>
-    {latest && <Card title={`8D · ${latest.complaintRef} · ${latest.status}`}>
+    {latest && <Card title={`8D · ${latest.complaintRef} · ${latest.status}`} right={<DownloadButton pid={pid} kind="8d" onError={setDlErr} />}>
+      <Err msg={dlErr} />
       <dl className="qr-dl">
         <dt>D1 team</dt><dd>{latest.d1Team.join(', ') || '-'}</dd>
         <dt>D2 what</dt><dd>{latest.d2Problem.what}</dd><dt>where</dt><dd>{latest.d2Problem.where}</dd>
@@ -288,26 +327,24 @@ function ApprovalPanel({ pid }: { pid: string }) {
 
 function OutputPanel({ pid }: { pid: string }) {
   const trail = useLoad(api.auditTrail, pid)
-  const act = useAct()
-  const [done, setDone] = useState('')
-  const exp = (kind: ArtifactKind) => act.run(async () => {
-    try {
-      const r = await api.exportDoc(pid, kind)
-      download(r.download)
-      setDone(`${kind} rev ${r.revision.revNo} exported; the download has started.`)
-    } catch (e: any) {
-      setDone('')
-      // The release gate is intentional: point at Human Approval instead of working around it.
-      throw new Error(/approv/i.test(e.message) ? `${e.message} Open Human Approval, submit it and have a QE approve it, then export again.` : e.message)
-    }
-  })
+  const tasks = useLoad(api.approvalTasks, pid)
+  const [counts, setCounts] = useState<Record<string, number>>({})
+  const version = useTask(st => st.version)
+  useEffect(() => { void Promise.all(ARTIFACTS.map(async a => [a.kind, (await draftRows(pid, a.kind).catch(() => [])).length] as const)).then(r => setCounts(Object.fromEntries(r))) }, [pid, version])
+  const [done, setDone] = useState(''), [err, setErr] = useState('')
   return <>
-    <Card title="Export approved documents">
-      <div className="qr-form">{ARTIFACTS.map(a =>
-        <button key={a.kind} className="btn btn-secondary sm" disabled={act.busy} onClick={() => exp(a.kind)}><Icon name="download" size={13} />Export {a.label}</button>)}</div>
-      <p className="rs-note">Only approved drafts export; each export stamps a revision number and date.</p>
+    <Card title="Reports">
+      <ul className="qr-tasks">{ARTIFACTS.map(a => {
+        const t = tasks.data?.filter(x => x.artifactKind === a.kind).sort((x, y) => y.createdAt.localeCompare(x.createdAt))[0]
+        const n = counts[a.kind]
+        return <li key={a.kind}>
+          <div className="qr-task-h"><strong>{a.label}</strong>
+            <span className={t ? STATUS_CLASS[t.status] : 'qr-dim'}>{n === 0 ? 'not generated' : t ? `${t.status} · rev ${t.artifactRevision}` : 'draft · not submitted'}</span>
+            <DownloadButton pid={pid} kind={a.kind} onDone={setDone} onError={setErr} /></div>
+        </li>})}</ul>
+      <p className="rs-note">Approved reports download as the released Excel/Word file (revision stamped). A report not yet approved downloads as a CSV marked DRAFT.</p>
       {done && <p className="qr-ok" role="status">{done}</p>}
-      <Err msg={act.error} />
+      {err && <p className="qr-bad" role="alert">{err}</p>}
     </Card>
     <Card title={`Audit trail${trail.data ? ` · ${trail.data.length}` : ''}`}>
       <Err msg={trail.error} />
